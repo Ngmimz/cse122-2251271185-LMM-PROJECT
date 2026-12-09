@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bảng điều khiển Học sinh – StemQuest</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/responsive.css">
+</head>
+<body>
+  <a class="skip-link" href="#app-main">Bỏ qua tới nội dung chính</a>
+
+  <div class="app-shell">
+    <header id="app-header" class="app-header"></header>
+    <aside id="app-sidebar" class="app-sidebar" aria-label="Menu Học sinh"></aside>
+
+    <main id="app-main" class="app-main">
+      <div class="page-title">
+        <h1>Bảng điều khiển Học sinh</h1>
+        <p class="text-muted">Theo dõi tiến độ dự án, thử thách, thành tích và ôn tập kiến thức STEM.</p>
+      </div>
+
+      <!-- Khu vực 1: Thống kê nhanh -->
+      <section class="st-section" aria-labelledby="stats-title">
+        <h2 id="stats-title" class="visually-hidden">Thống kê nhanh</h2>
+        <div class="grid-4">
+          <article class="card st-stat">
+            <div class="card-body">
+              <p class="st-stat-label">Dự án đang tham gia</p>
+              <p class="st-stat-value" id="stat-projects">0</p>
+            </div>
+          </article>
+          <article class="card st-stat">
+            <div class="card-body">
+              <p class="st-stat-label">Nhiệm vụ hoàn thành</p>
+              <p class="st-stat-value" id="stat-tasks">0</p>
+            </div>
+          </article>
+          <article class="card st-stat">
+            <div class="card-body">
+              <p class="st-stat-label">Thử thách đã giải</p>
+              <p class="st-stat-value" id="stat-challenges">0</p>
+            </div>
+          </article>
+          <article class="card st-stat">
+            <div class="card-body">
+              <p class="st-stat-label">Tổng điểm tích lũy</p>
+              <p class="st-stat-value" id="stat-score">0</p>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- Khu vực 2: Canvas tiến độ + Flashcard -->
+      <section class="st-section" aria-labelledby="learn-title">
+        <h2 id="learn-title" class="visually-hidden">Tiến độ học tập và ôn tập</h2>
+        <div class="grid-2">
+          <article class="card">
+            <div class="card-header"><h3>Tiến độ học tập</h3></div>
+            <div class="card-body st-progress-body">
+              <canvas id="student-progress-canvas" width="320" height="320" role="img" aria-label="Biểu đồ vòng tròn thể hiện phần trăm tiến độ học tập của học sinh"></canvas>
+              <p class="text-muted" id="progress-caption">Tỉ lệ nhiệm vụ đã hoàn thành trên tổng số nhiệm vụ được giao.</p>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="card-header">
+              <h3>Flashcard ôn tập STEM</h3>
+              <span class="st-card-counter" id="flashcard-counter" aria-live="polite">0 / 0</span>
+            </div>
+            <div class="card-body">
+              <div id="flashcard-container" class="st-flashcard-wrap">
+                <div class="st-flashcard" id="flashcard" tabindex="0" role="button" aria-pressed="false" aria-label="Thẻ ghi nhớ, nhấn Enter hoặc Space để lật">
+                  <div class="st-flashcard-face st-flashcard-front">
+                    <span class="st-flashcard-tag" id="flashcard-subject">S</span>
+                    <p class="st-flashcard-text" id="flashcard-question">Câu hỏi / Khái niệm sẽ hiển thị ở đây.</p>
+                  </div>
+                  <div class="st-flashcard-face st-flashcard-back">
+                    <span class="st-flashcard-tag" aria-hidden="true">?</span>
+                    <p class="st-flashcard-text" id="flashcard-answer">Giải thích chi tiết sẽ hiển thị ở mặt sau.</p>
+                  </div>
+                </div>
+              </div>
+              <div class="st-flashcard-actions">
+                <button class="btn btn-secondary" type="button" id="flip-card-btn">Lật thẻ</button>
+                <button class="btn btn-primary" type="button" id="next-card-btn">Thẻ tiếp theo</button>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- Khu vực 3: Huy hiệu + trạng thái -->
+      <section class="st-section" aria-labelledby="badges-title">
+        <div class="card">
+          <div class="card-header"><h2 id="badges-title">Huy hiệu đạt được</h2></div>
+          <div class="card-body">
+            <ul id="badges-list" class="st-badge-list" aria-live="polite"></ul>
+            <div id="dashboard-state-container" class="state-loading" aria-live="polite">Đang tải dữ liệu bảng điều khiển…</div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer id="app-footer" class="app-footer"></footer>
+  </div>
+
+  <div class="toast-container" aria-live="polite" aria-atomic="true"></div>
+  <script type="module" src="../js/main.js"></script>
+  <script type="module" src="../js/modules/student-dashboard.js"></script>
+</body>
+</html>

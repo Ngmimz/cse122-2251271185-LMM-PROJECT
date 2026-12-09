@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Đăng nhập – StemQuest</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/responsive.css">
+</head>
+<body class="auth-page">
+  <a class="skip-link" href="#main-content">Bỏ qua tới nội dung chính</a>
+
+  <main id="main-content" class="auth-layout">
+    <section class="auth-panel" aria-labelledby="login-title">
+      <a class="st-brand" href="../index.html" aria-label="StemQuest – Về trang chủ">
+        <span class="st-brand-mark" aria-hidden="true">SQ</span>
+        <span class="st-brand-name">StemQuest</span>
+      </a>
+      <h1 id="login-title">Đăng nhập</h1>
+      <p class="auth-sub">Dùng tài khoản Học sinh, Giáo viên hoặc Quản trị viên để vào hệ thống.</p>
+
+      <form id="login-form" class="card auth-form" novalidate>
+        <div class="card-body">
+          <div class="form-group">
+            <label for="username">Tên đăng nhập</label>
+            <input class="form-control" type="text" id="username" name="username" placeholder="student01, teacher01 hoặc admin01" autocomplete="username" required>
+            <span class="form-error" id="username-error" aria-live="polite"></span>
+          </div>
+          <div class="form-group">
+            <label for="password">Mật khẩu</label>
+            <input class="form-control" type="password" id="password" name="password" placeholder="Nhập mật khẩu" autocomplete="current-password" minlength="6" required>
+            <span class="form-error" id="password-error" aria-live="polite"></span>
+          </div>
+          <span class="form-error" id="login-form-error" aria-live="polite"></span>
+          <button class="btn btn-primary auth-submit" type="submit" id="login-submit">Đăng nhập</button>
+        </div>
+      </form>
+
+      <nav class="auth-links" aria-label="Liên kết tài khoản">
+        <a href="./register.html">Tạo tài khoản mới</a>
+        <a href="./forgot-password.html">Quên mật khẩu?</a>
+        <a href="../index.html">← Về trang chủ</a>
+      </nav>
+    </section>
+
+    <aside class="auth-panel auth-demo" aria-labelledby="demo-title">
+      <h2 id="demo-title">Tài khoản demo</h2>
+      <p class="auth-sub">Bấm “Điền nhanh” để tự nhập vào form, phục vụ kiểm thử và quay video OBS.</p>
+      <table class="data-table" id="demo-accounts-table">
+        <caption class="visually-hidden">Danh sách 3 tài khoản demo</caption>
+        <thead>
+          <tr>
+            <th scope="col">Vai trò</th>
+            <th scope="col">Tài khoản</th>
+            <th scope="col">Mật khẩu</th>
+            <th scope="col"><span class="visually-hidden">Thao tác</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Học sinh</td>
+            <td><code>student01</code></td>
+            <td><code>123456</code></td>
+            <td><button class="btn btn-ghost auth-fill-btn" type="button" data-username="student01" data-password="123456">Điền nhanh</button></td>
+          </tr>
+          <tr>
+            <td>Giáo viên</td>
+            <td><code>teacher01</code></td>
+            <td><code>123456</code></td>
+            <td><button class="btn btn-ghost auth-fill-btn" type="button" data-username="teacher01" data-password="123456">Điền nhanh</button></td>
+          </tr>
+          <tr>
+            <td>Quản trị viên</td>
+            <td><code>admin01</code></td>
+            <td><code>123456</code></td>
+            <td><button class="btn btn-ghost auth-fill-btn" type="button" data-username="admin01" data-password="123456">Điền nhanh</button></td>
+          </tr>
+        </tbody>
+      </table>
+    </aside>
+  </main>
+
+  <div class="toast-container" aria-live="polite" aria-atomic="true"></div>
+  <script type="module" src="../js/main.js"></script>
+  <script type="module" src="../js/modules/auth.js"></script>
+</body>
+</html>

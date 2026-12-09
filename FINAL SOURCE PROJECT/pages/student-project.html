@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dự án Liên môn – StemQuest</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/responsive.css">
+</head>
+<body>
+  <a class="skip-link" href="#app-main">Bỏ qua tới nội dung chính</a>
+
+  <div class="app-shell">
+    <header id="app-header" class="app-header"></header>
+    <aside id="app-sidebar" class="app-sidebar" aria-label="Menu Học sinh"></aside>
+
+    <main id="app-main" class="app-main">
+      <div class="page-title">
+        <h1>Dự án Liên môn</h1>
+        <p class="text-muted">Xem mối liên kết S – T – E – M trong dự án và hoàn thành nhiệm vụ theo từng môn.</p>
+      </div>
+
+      <!-- Chọn dự án + giai đoạn -->
+      <section class="st-section" aria-labelledby="project-select-title">
+        <div class="grid-2">
+          <article class="card">
+            <div class="card-header"><h2 id="project-select-title">Dự án đang tham gia</h2></div>
+            <div class="card-body">
+              <div class="form-group">
+                <label for="project-selector">Chọn dự án</label>
+                <select class="form-control" id="project-selector" name="projectId">
+                  <option value="">-- Chọn một dự án --</option>
+                </select>
+                <span class="form-error" id="project-selector-error" aria-live="polite"></span>
+              </div>
+              <p class="text-muted" id="project-description">Mô tả dự án sẽ hiển thị sau khi bạn chọn.</p>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="card-header"><h2>Các giai đoạn (phases)</h2></div>
+            <div class="card-body">
+              <ol id="project-phases" class="st-phase-list" aria-live="polite">
+                <li class="text-muted">Chưa có giai đoạn nào để hiển thị.</li>
+              </ol>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- Sơ đồ SVG liên môn -->
+      <section class="st-section" aria-labelledby="svg-title">
+        <div class="card">
+          <div class="card-header">
+            <h2 id="svg-title">Sơ đồ liên môn S – T – E – M</h2>
+            <button class="btn btn-ghost" type="button" id="svg-reset-btn">Bỏ lọc môn</button>
+          </div>
+          <div class="card-body">
+            <svg id="stem-interdisciplinary-svg" class="st-stem-svg" viewBox="0 0 640 400" role="group" aria-labelledby="svg-desc" xmlns="http://www.w3.org/2000/svg">
+              <desc id="svg-desc">Sơ đồ có tên dự án ở trung tâm, nối tới bốn nút Khoa học, Công nghệ, Kỹ thuật và Toán học. Nhấn vào từng nút để lọc nhiệm vụ.</desc>
+
+              <!-- Đường lưới kỹ thuật nền -->
+              <g class="st-svg-grid" stroke="currentColor" stroke-width="1" opacity="0.12">
+                <line x1="0" y1="100" x2="640" y2="100"/>
+                <line x1="0" y1="200" x2="640" y2="200"/>
+                <line x1="0" y1="300" x2="640" y2="300"/>
+                <line x1="160" y1="0" x2="160" y2="400"/>
+                <line x1="320" y1="0" x2="320" y2="400"/>
+                <line x1="480" y1="0" x2="480" y2="400"/>
+              </g>
+
+              <!-- Đường nối từ tâm tới 4 nút -->
+              <g class="st-svg-links" fill="none" stroke-width="2">
+                <line id="link-s" data-subject="sub_s" x1="320" y1="200" x2="110" y2="80"  stroke="var(--stem-s)"/>
+                <line id="link-t" data-subject="sub_t" x1="320" y1="200" x2="530" y2="80"  stroke="var(--stem-t)"/>
+                <line id="link-e" data-subject="sub_e" x1="320" y1="200" x2="110" y2="320" stroke="var(--stem-e)"/>
+                <line id="link-m" data-subject="sub_m" x1="320" y1="200" x2="530" y2="320" stroke="var(--stem-m)"/>
+              </g>
+
+              <!-- Nút trung tâm: tên dự án -->
+              <g id="svg-center">
+                <rect x="230" y="165" width="180" height="70" rx="4" fill="var(--bg-surface)" stroke="var(--text-main)" stroke-width="1.5"/>
+                <text id="svg-project-title" x="320" y="205" text-anchor="middle" font-family="Inter, sans-serif" font-size="15" font-weight="700" fill="var(--text-main)">Tên dự án</text>
+              </g>
+
+              <!-- 4 nút tương tác -->
+              <g id="node-s" class="st-svg-node" data-subject="sub_s" tabindex="0" role="button" aria-pressed="false" aria-label="S – Khoa học, lọc nhiệm vụ môn Khoa học">
+                <rect x="40" y="40" width="140" height="80" rx="4" fill="var(--bg-surface)" stroke="var(--stem-s)" stroke-width="2"/>
+                <text x="110" y="76" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="26" font-weight="700" fill="var(--stem-s)">S</text>
+                <text x="110" y="100" text-anchor="middle" font-family="Inter, sans-serif" font-size="13" fill="var(--text-main)">Khoa học</text>
+              </g>
+              <g id="node-t" class="st-svg-node" data-subject="sub_t" tabindex="0" role="button" aria-pressed="false" aria-label="T – Công nghệ, lọc nhiệm vụ môn Công nghệ">
+                <rect x="460" y="40" width="140" height="80" rx="4" fill="var(--bg-surface)" stroke="var(--stem-t)" stroke-width="2"/>
+                <text x="530" y="76" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="26" font-weight="700" fill="var(--stem-t)">T</text>
+                <text x="530" y="100" text-anchor="middle" font-family="Inter, sans-serif" font-size="13" fill="var(--text-main)">Công nghệ</text>
+              </g>
+              <g id="node-e" class="st-svg-node" data-subject="sub_e" tabindex="0" role="button" aria-pressed="false" aria-label="E – Kỹ thuật, lọc nhiệm vụ môn Kỹ thuật">
+                <rect x="40" y="280" width="140" height="80" rx="4" fill="var(--bg-surface)" stroke="var(--stem-e)" stroke-width="2"/>
+                <text x="110" y="316" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="26" font-weight="700" fill="var(--stem-e)">E</text>
+                <text x="110" y="340" text-anchor="middle" font-family="Inter, sans-serif" font-size="13" fill="var(--text-main)">Kỹ thuật</text>
+              </g>
+              <g id="node-m" class="st-svg-node" data-subject="sub_m" tabindex="0" role="button" aria-pressed="false" aria-label="M – Toán học, lọc nhiệm vụ môn Toán học">
+                <rect x="460" y="280" width="140" height="80" rx="4" fill="var(--bg-surface)" stroke="var(--stem-m)" stroke-width="2"/>
+                <text x="530" y="316" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="26" font-weight="700" fill="var(--stem-m)">M</text>
+                <text x="530" y="340" text-anchor="middle" font-family="Inter, sans-serif" font-size="13" fill="var(--text-main)">Toán học</text>
+              </g>
+            </svg>
+            <p class="text-muted st-svg-note" id="svg-filter-note" aria-live="polite">Đang hiển thị nhiệm vụ của tất cả các môn.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Danh sách nhiệm vụ -->
+      <section class="st-section" aria-labelledby="tasks-title">
+        <div class="card">
+          <div class="card-header">
+            <h2 id="tasks-title">Danh sách nhiệm vụ</h2>
+            <span id="tasks-summary" class="st-card-counter" aria-live="polite">0 / 0 hoàn thành</span>
+          </div>
+          <div class="card-body">
+            <div class="table-wrap">
+              <table class="data-table" id="project-tasks-list">
+                <caption class="visually-hidden">Nhiệm vụ của dự án, lọc theo phân môn</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Hoàn thành</th>
+                    <th scope="col">Nhiệm vụ</th>
+                    <th scope="col">Phân môn</th>
+                    <th scope="col">Giai đoạn</th>
+                    <th scope="col">Hạn nộp</th>
+                    <th scope="col">Trạng thái</th>
+                  </tr>
+                </thead>
+                <tbody id="project-tasks-body"></tbody>
+              </table>
+            </div>
+            <div id="project-state-container" class="state-loading" aria-live="polite">Đang tải danh sách dự án và nhiệm vụ…</div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer id="app-footer" class="app-footer"></footer>
+  </div>
+
+  <div class="toast-container" aria-live="polite" aria-atomic="true"></div>
+  <script type="module" src="../js/main.js"></script>
+  <script type="module" src="../js/modules/student-project.js"></script>
+</body>
+</html>

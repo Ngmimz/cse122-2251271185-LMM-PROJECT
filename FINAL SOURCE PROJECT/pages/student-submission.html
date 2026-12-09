@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nộp sản phẩm &amp; Lịch sử nộp bài – StemQuest</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/responsive.css">
+</head>
+<body>
+  <a class="skip-link" href="#app-main">Bỏ qua tới nội dung chính</a>
+
+  <div class="app-shell">
+    <header id="app-header" class="app-header"></header>
+    <aside id="app-sidebar" class="app-sidebar" aria-label="Menu Học sinh"></aside>
+
+    <main id="app-main" class="app-main">
+      <div class="page-title">
+        <h1>Nộp sản phẩm &amp; Lịch sử nộp bài</h1>
+        <p class="text-muted">Nộp báo cáo dự án hoặc thử thách và xem kết quả chấm của giáo viên.</p>
+      </div>
+
+      <!-- Form nộp bài -->
+      <section class="st-section" aria-labelledby="submit-title">
+        <div class="card">
+          <div class="card-header"><h2 id="submit-title">Nộp bài mới</h2></div>
+          <div class="card-body">
+            <form id="submission-form" novalidate>
+              <div class="form-group">
+                <label for="targetId">Dự án / Thử thách</label>
+                <select class="form-control" id="targetId" name="targetId" required>
+                  <option value="">-- Chọn dự án hoặc thử thách --</option>
+                </select>
+                <span class="form-error" id="targetId-error" aria-live="polite"></span>
+              </div>
+
+              <div class="form-group">
+                <label for="content">Nội dung báo cáo thực hành</label>
+                <textarea class="form-control" id="content" name="content" rows="6" placeholder="Mô tả quá trình thực hiện, kết quả đạt được và bài học rút ra (tối thiểu 20 ký tự)" required></textarea>
+                <span class="form-error" id="content-error" aria-live="polite"></span>
+              </div>
+
+              <div class="form-group">
+                <label for="fileUrl">Liên kết sản phẩm / video minh chứng</label>
+                <input class="form-control" type="url" id="fileUrl" name="fileUrl" placeholder="https://drive.google.com/... hoặc https://youtube.com/..." required>
+                <span class="form-error" id="fileUrl-error" aria-live="polite"></span>
+              </div>
+
+              <div class="st-form-actions">
+                <button class="btn btn-primary" type="submit" id="submission-submit-btn">Nộp bài</button>
+                <button class="btn btn-ghost" type="reset" id="submission-reset-btn">Xóa nội dung đã nhập</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- Lịch sử nộp bài -->
+      <section class="st-section" aria-labelledby="history-title">
+        <div class="card">
+          <div class="card-header">
+            <h2 id="history-title">Lịch sử bài đã nộp</h2>
+            <span id="history-summary" class="st-card-counter" aria-live="polite">0 bài</span>
+          </div>
+          <div class="card-body">
+            <div class="table-wrap">
+              <table class="data-table" id="student-submissions-table">
+                <caption class="visually-hidden">Các bài đã nộp của học sinh kèm trạng thái, điểm và nhận xét</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Mã bài</th>
+                    <th scope="col">Tên dự án / thử thách</th>
+                    <th scope="col">Thời gian nộp</th>
+                    <th scope="col">Trạng thái</th>
+                    <th scope="col">Điểm số</th>
+                    <th scope="col">Nhận xét của giáo viên</th>
+                  </tr>
+                </thead>
+                <tbody id="student-submissions-body">
+                  <tr>
+                    <td><code>subm_01</code></td>
+                    <td>Ví dụ: Bộ lọc nước mini</td>
+                    <td>2026-12-01 09:30</td>
+                    <td><span class="badge-pending">Đang chờ</span></td>
+                    <td>–</td>
+                    <td>Chưa có nhận xét</td>
+                  </tr>
+                  <tr>
+                    <td><code>subm_02</code></td>
+                    <td>Ví dụ: Thử thách cầu que kem</td>
+                    <td>2026-12-02 14:10</td>
+                    <td><span class="badge-completed">Hoàn thành</span></td>
+                    <td>85</td>
+                    <td>Bài làm rõ ràng, cần bổ sung số liệu đo.</td>
+                  </tr>
+                  <tr>
+                    <td><code>subm_03</code></td>
+                    <td>Ví dụ: Mạch đèn tiết kiệm điện</td>
+                    <td>2026-12-03 16:45</td>
+                    <td><span class="badge-rejected">Bị từ chối</span></td>
+                    <td>40</td>
+                    <td>Thiếu minh chứng, vui lòng nộp lại.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div id="submission-state-container" class="state-loading" aria-live="polite">Đang tải lịch sử nộp bài…</div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer id="app-footer" class="app-footer"></footer>
+  </div>
+
+  <div class="toast-container" aria-live="polite" aria-atomic="true"></div>
+  <script type="module" src="../js/main.js"></script>
+  <script type="module" src="../js/modules/student-submission.js"></script>
+</body>
+</html>

@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>StemQuest – Hệ thống hỗ trợ giảng dạy và học tập STEM tích hợp</title>
+  <meta name="description" content="StemQuest giúp giáo viên thiết kế dự án liên môn và học sinh tham gia thử thách STEM có đồng hồ, theo dõi thành tích qua bảng xếp hạng.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./css/style.css">
+  <link rel="stylesheet" href="./css/responsive.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Bỏ qua điều hướng, tới nội dung chính</a>
+
+  <header class="app-header" role="banner">
+    <a class="st-brand" href="./index.html" aria-label="StemQuest – Trang chủ">
+      <span class="st-brand-mark" aria-hidden="true">SQ</span>
+      <span class="st-brand-name">StemQuest</span>
+    </a>
+    <nav aria-label="Điều hướng chính">
+      <ul class="st-nav-list">
+        <li><a class="btn btn-ghost" href="./pages/visitor-stem-overview.html">Giới thiệu STEM</a></li>
+        <li><a class="btn btn-secondary" href="./pages/login.html">Đăng nhập</a></li>
+        <li><a class="btn btn-primary" href="./pages/register.html">Đăng ký</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main id="main-content" class="app-main">
+    <!-- Khu vực Hero -->
+    <section class="st-hero" aria-labelledby="hero-title">
+      <div class="st-hero-text">
+        <p class="st-eyebrow">CSE122 · Dự án STEM liên môn</p>
+        <h1 id="hero-title">
+          <span class="st-tone-ivory">Học STEM</span>
+          <span class="st-tone-charcoal">qua thử thách</span>
+          <span class="st-tone-royal">và dự án thật.</span>
+        </h1>
+        <p class="st-lead">StemQuest giúp giáo viên thiết kế dự án liên môn, quản lý thử thách và chấm điểm; học sinh tham gia sân chơi có đồng hồ, hoàn thành dự án theo từng giai đoạn và theo dõi thành tích qua bảng xếp hạng.</p>
+        <div class="st-hero-actions">
+          <a class="btn btn-primary" href="./pages/login.html">Bắt đầu ngay</a>
+          <a class="btn btn-secondary" href="./pages/visitor-stem-overview.html">Khám phá chương trình</a>
+        </div>
+      </div>
+      <div class="st-hero-visual">
+        <canvas id="hero-matrix-canvas" width="640" height="420" role="img" aria-label="Đồ họa núi ma trận điểm ảnh halftone minh họa hành trình chinh phục tri thức STEM"></canvas>
+      </div>
+    </section>
+
+    <!-- Giới thiệu nhanh 4 phân môn -->
+    <section class="st-section" aria-labelledby="subjects-title">
+      <h2 id="subjects-title">Bốn phân môn, một dự án chung</h2>
+      <div class="grid-4">
+        <article class="card st-subject st-subject-s">
+          <div class="card-header"><span class="st-subject-code" aria-hidden="true">S</span><h3>Science</h3></div>
+          <div class="card-body"><p>Khoa học: quan sát hiện tượng, đặt giả thuyết và kiểm chứng bằng thí nghiệm.</p></div>
+        </article>
+        <article class="card st-subject st-subject-t">
+          <div class="card-header"><span class="st-subject-code" aria-hidden="true">T</span><h3>Technology</h3></div>
+          <div class="card-body"><p>Công nghệ: dùng công cụ số và thiết bị để thu thập, xử lý và trình bày dữ liệu.</p></div>
+        </article>
+        <article class="card st-subject st-subject-e">
+          <div class="card-header"><span class="st-subject-code" aria-hidden="true">E</span><h3>Engineering</h3></div>
+          <div class="card-body"><p>Kỹ thuật: thiết kế, chế tạo mô hình và cải tiến giải pháp cho vấn đề thực tế.</p></div>
+        </article>
+        <article class="card st-subject st-subject-m">
+          <div class="card-header"><span class="st-subject-code" aria-hidden="true">M</span><h3>Mathematics</h3></div>
+          <div class="card-body"><p>Toán học: đo đạc, tính toán và mô hình hóa để đánh giá hiệu quả giải pháp.</p></div>
+        </article>
+      </div>
+    </section>
+
+    <!-- 4 thẻ truy cập nhanh theo vai trò -->
+    <section class="st-section" aria-labelledby="roles-title">
+      <h2 id="roles-title">Truy cập nhanh theo vai trò</h2>
+      <div class="grid-4">
+        <article class="card st-role-card">
+          <div class="card-header"><h3>Khách</h3><span class="badge-archived">Công khai</span></div>
+          <div class="card-body">
+            <p>Xem giới thiệu chương trình STEM, chơi thử một thử thách công khai và gửi góp ý chủ đề.</p>
+            <a class="btn btn-secondary" href="./pages/visitor-stem-overview.html">Vào khu vực Khách</a>
+          </div>
+        </article>
+        <article class="card st-role-card">
+          <div class="card-header"><h3>Học sinh</h3><span class="badge-success">student01</span></div>
+          <div class="card-body">
+            <p>Tham gia thử thách có đồng hồ, làm dự án liên môn, nộp bài và theo dõi thành tích.</p>
+            <a class="btn btn-primary" href="./pages/student-dashboard.html">Vào khu vực Học sinh</a>
+          </div>
+        </article>
+        <article class="card st-role-card">
+          <div class="card-header"><h3>Giáo viên</h3><span class="badge-pending">teacher01</span></div>
+          <div class="card-body">
+            <p>Thiết kế dự án, quản lý thử thách, chấm điểm, phản hồi và xem bảng xếp hạng lớp.</p>
+            <a class="btn btn-secondary" href="./pages/teacher-dashboard.html">Vào khu vực Giáo viên</a>
+          </div>
+        </article>
+        <article class="card st-role-card">
+          <div class="card-header"><h3>Quản trị viên</h3><span class="badge-completed">admin01</span></div>
+          <div class="card-body">
+            <p>Quản lý tài khoản, lớp/khối, cấu hình chương trình, phân môn và huy hiệu.</p>
+            <a class="btn btn-secondary" href="./pages/admin-dashboard.html">Vào khu vực Quản trị</a>
+          </div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="app-footer" role="contentinfo">
+    <p>© 2026 StemQuest · CSE122 · BTL-36 · Dữ liệu mô phỏng qua Mock API / LocalStorage.</p>
+    <nav aria-label="Liên kết chân trang">
+      <a href="./pages/login.html">Đăng nhập</a>
+      <a href="./pages/register.html">Đăng ký</a>
+      <a href="./pages/visitor-topic-feedback.html">Góp ý chủ đề</a>
+    </nav>
+  </footer>
+
+  <div class="toast-container" aria-live="polite" aria-atomic="true"></div>
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
