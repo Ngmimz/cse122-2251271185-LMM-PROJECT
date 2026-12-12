@@ -15,6 +15,9 @@ export const API_CONFIG = {
 };
 
 const DB_KEY = 'stemquest_db';
+const DB_VERSION_KEY = 'stemquest_db_version';
+/** Tăng số này mỗi khi đổi db.json: trình duyệt còn giữ dữ liệu mồi cũ sẽ tự nạp lại. */
+const DB_VERSION = '2';
 const FLAGS_KEY = 'stemquest_api_flags';
 const MODE_KEY = 'stemquest_api_mode';
 const MODE_TTL_MS = 60 * 1000;
@@ -145,9 +148,9 @@ function readLocalDB() {
   } catch {
     db = null;
   }
-  if (!db || typeof db !== 'object') {
+  if (!db || typeof db !== 'object' || localStorage.getItem(DB_VERSION_KEY) !== DB_VERSION) {
     db = clone(DEFAULT_DB);
-    localStorage.setItem(DB_KEY, JSON.stringify(db));
+    writeLocalDB(db);
     return db;
   }
   // Bổ sung bảng mới nếu seed-data được mở rộng sau khi đã lưu localStorage
@@ -164,6 +167,7 @@ function readLocalDB() {
 
 function writeLocalDB(db) {
   localStorage.setItem(DB_KEY, JSON.stringify(db));
+  localStorage.setItem(DB_VERSION_KEY, DB_VERSION);
 }
 
 const local = {
@@ -235,11 +239,22 @@ function resourcePath(resource, id) {
 }
 
 /* ---------- Bộ điều phối: server trước, localStorage sau ---------- */
+let probe = null;
+
+/** Chưa biết server bật hay tắt: chỉ gửi MỘT yêu cầu thăm dò, các lời gọi song song cùng chờ. */
+function detectMode() {
+  probe = probe || serverRequest('programConfig')
+    .then(() => writeMode('server'), (error) => writeMode(error instanceof OfflineError ? 'local' : 'server'))
+    .finally(() => { probe = null; });
+  return probe;
+}
+
 async function run(serverFn, localFn) {
   if (API_CONFIG.delayMs > 0) await sleep(API_CONFIG.delayMs);
   if (API_CONFIG.forceError) {
     throw new ApiError('Lỗi mô phỏng: không thể tải dữ liệu (forceError đang bật).', 500);
   }
+  if (readMode() === 'unknown') await detectMode();
   if (readMode() !== 'local') {
     try {
       const result = await serverFn();
