@@ -144,17 +144,82 @@
 
 /* ---------- SV1 · Tablet ---------- */
 @media (max-width: 1024px) {
-  /* SV1 viết tại đây */
+  .st-hero {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.75rem;
+  }
+  .st-hero-visual {
+    max-width: 640px;
+  }
+  .auth-layout {
+    grid-template-columns: minmax(0, 520px);
+    gap: 1.5rem;
+  }
+  .st-badge-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .st-stepper {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 /* ---------- SV1 · Mobile ---------- */
 @media (max-width: 768px) {
-  /* SV1 viết tại đây */
+  body:not(.auth-page) > .app-header {
+    flex-wrap: wrap;
+    padding: 0.65rem 0.9rem;
+    height: auto;
+  }
+  .st-nav-list {
+    width: 100%;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+  }
+  .st-hero h1 {
+    font-size: 2.1rem;
+  }
+  body.auth-page {
+    padding: 1.25rem 0.85rem;
+    align-items: flex-start;
+  }
+  .auth-demo {
+    padding: 1rem;
+  }
+  .st-timer-body {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .st-timer {
+    text-align: center;
+    font-size: 2.15rem;
+  }
+  .st-stepper {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .st-quiz-options {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .st-form-actions .btn,
+  .st-flashcard-actions .btn {
+    flex: 1 1 auto;
+  }
 }
 
 /* ---------- SV1 · Mobile nhỏ ---------- */
 @media (max-width: 420px) {
-  /* SV1 viết tại đây */
+  .st-hero h1 {
+    font-size: 1.75rem;
+  }
+  .error-code {
+    font-size: 2.75rem;
+  }
+  .st-stepper,
+  .st-badge-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .st-flashcard {
+    min-height: 250px;
+  }
 }
 
 
