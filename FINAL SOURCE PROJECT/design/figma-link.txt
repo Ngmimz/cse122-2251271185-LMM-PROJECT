@@ -1,0 +1,58 @@
+Figma URL: https://www.figma.com/design/6EYGLYD661mPAJOGRLHhAa/StemQuest-%E2%80%94-H%E1%BB%87-th%E1%BB%91ng-d%E1%BA%A1y-h%E1%BB%8Dc-STEM--CSE122-?node-id=1-2&t=KnqWRxE7XBd3IGxM-0
+
+=======================================================================
+DỰ ÁN STEMQUEST — HỆ THỐNG HỖ TRỢ GIẢNG DẠY & HỌC TẬP STEM TÍCH HỢP
+Học phần: Phát triển ứng dụng Web cơ bản (CSE122 · BTL-36)
+Hạng mục: Hồ sơ Thiết kế Wireframe & Liên kết Figma/Canva (Nhiệm vụ 1)
+=======================================================================
+
+1. THÔNG TIN CHUNG
+- Phong cách thiết kế: Kiến trúc lưới 1px tối giản (Trắng ngà #F9F8F4 – Đen than #18191B – Xanh Royal #1D5BFF), hỗ trợ Light/Dark Mode.
+- Khung nhìn chuẩn (Desktop Viewport): 1440 × 900 px.
+- Thư mục lưu trữ Wireframe SV1:
+  + Theo cấu trúc repo nhóm hiện tại: design/sv1/
+  + Theo đặc tả gốc của học phần:     design/mockups/sv1/
+
+2. DANH MỤC 8 BẢN VẼ WIREFRAME CỦA SV1 (4 TRANG DÙNG CHUNG + 4 TRANG HỌC SINH)
+
+[A] Nhóm màn hình Dùng chung & Điều hướng lõi (4 màn hình)
+01. Trang chủ Landing Page (index.html)
+    - Tệp chuẩn repo:  design/sv1/index-wireframe.png
+    - Bản sao mockup:  design/mockups/sv1/index-wireframe.png
+    - Thành phần chính: Header điều hướng, Hero + Canvas núi ma trận pixel halftone (#hero-matrix-canvas), 4 thẻ phân môn S-T-E-M, 4 thẻ vai trò, Footer.
+
+02. Trang Đăng nhập (pages/login.html)
+    - Tệp chuẩn repo:  design/sv1/login-wireframe.png
+    - Bản sao mockup:  design/mockups/sv1/login-wireframe.png
+    - Thành phần chính: Layout 2 cột gồm Form đăng nhập (#login-form) bên trái + Bảng 3 tài khoản demo (#demo-accounts-table) có nút Điền nhanh bên phải.
+
+03. Trang Từ chối truy cập – Role Guard (pages/403.html)
+    - Tệp chuẩn repo:  design/sv1/403-wireframe.png
+    - Bản sao mockup:  design/mockups/sv1/403-wireframe.png
+    - Thành phần chính: Thẻ cảnh báo mã lỗi 403 (JetBrains Mono) đặt giữa màn hình + 2 nút điều hướng Về trang chủ / Đăng nhập lại.
+
+04. Trang Không tìm thấy đường dẫn (pages/404.html)
+    - Tệp chuẩn repo:  design/sv1/404-wireframe.png
+    - Bản sao mockup:  design/mockups/sv1/404-wireframe.png
+    - Thành phần chính: Thẻ thông báo mã lỗi 404 đồng bộ hệ thống lỗi + nút Về trang chủ.
+
+[B] Nhóm màn hình Học sinh – Student Portal (4 màn hình)
+05. Bảng điều khiển Học sinh (pages/student-dashboard.html)
+    - Tệp chuẩn repo:  design/sv1/student-dashboard-wireframe.png
+    - Bản sao mockup:  design/mockups/sv1/student-dashboard-wireframe.png
+    - Thành phần chính: App shell có Sidebar Học sinh, 4 ô KPI, khung Canvas vòng tròn tiến độ (#student-progress-canvas) + Flashcard 3D lật 2 mặt (#flashcard-container), danh sách Huy hiệu & vùng trạng thái.
+
+06. Sân chơi Thử thách STEM (pages/student-challenge-arena.html)
+    - Tệp chuẩn repo:  design/sv1/student-challenge-arena-wireframe.png
+    - Bản sao mockup:  design/mockups/sv1/student-challenge-arena-wireframe.png
+    - Thành phần chính: Chọn thử thách + Thông tin, Đồng hồ đếm ngược lớn (#challenge-timer), Stepper 4 bước (Quan sát → Giả thuyết → Thực hiện → Kết luận) + Form trả lời/Gợi ý, khung Trắc nghiệm nhanh (#quick-quiz-box).
+
+07. Dự án Liên môn & Sơ đồ SVG (pages/student-project.html)
+    - Tệp chuẩn repo:  design/sv1/student-project-wireframe.png
+    - Bản sao mockup:  design/mockups/sv1/student-project-wireframe.png
+    - Thành phần chính: Chọn dự án + Giai đoạn, Sơ đồ SVG trung tâm nối 4 nút tương tác S-T-E-M (#stem-interdisciplinary-svg), Bảng danh sách nhiệm vụ có checkbox (#project-tasks-list).
+
+08. Nộp sản phẩm & Lịch sử nộp bài (pages/student-submission.html)
+    - Tệp chuẩn repo:  design/sv1/student-submission-wireframe.png
+    - Bản sao mockup:  design/mockups/sv1/student-submission-wireframe.png
+    - Thành phần chính: Form nộp sản phẩm mới (#submission-form) + Bảng lịch sử bài đã nộp (#student-submissions-table) kèm badge trạng thái (.badge-pending / .badge-completed / .badge-rejected), điểm số và nhận xét.
