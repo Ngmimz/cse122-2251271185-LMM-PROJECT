@@ -8,7 +8,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="icon" type="image/svg+xml" href="./assets/icons/favicon.svg">
+  <script>document.documentElement.setAttribute('data-theme', localStorage.getItem('stemquest_theme') === 'dark' ? 'dark' : 'light');</script>
   <link rel="stylesheet" href="./css/style.css">
+  <link rel="stylesheet" href="./css/pages/student.css">
   <link rel="stylesheet" href="./css/responsive.css">
 </head>
 <body>
@@ -119,5 +122,6 @@
 
   <div class="toast-container" aria-live="polite" aria-atomic="true"></div>
   <script type="module" src="./js/main.js"></script>
+  <script type="module" src="./js/modules/auth.js"></script>
 </body>
 </html>
