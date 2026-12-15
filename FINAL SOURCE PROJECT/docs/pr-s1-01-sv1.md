@@ -27,7 +27,7 @@
 - Implement `js/modules/student-submission.js`:
   - Categorized `<optgroup>` selector for active Projects & Challenges, strict form validation (`content >= 20` chars, valid `http://` or `https://` URL).
   - Create new submission and Edit/Resubmit existing `pending`/`rejected` submissions (`C/R/U`), joined with `scores` to display teacher grades and feedback.
-- Add acceptance screenshots at `1440px` in `screenshots/sv1/` (`1440×900`) and `screenshots/sv1/full-page/`.
+- Add acceptance screenshots at `1440px` in `screenshots/sv1/` (`1440×900`), `screenshots/sv1/full-page/`, and workflow verification evidence in `screenshots/sv1/s2-01/` (disabled account blocking, 3D Flashcard + Dark Mode, 4-step challenge submission, interactive SVG task update, project submission, and `375px` mobile responsive view).
 
 ## Tuân thủ phân vùng sở hữu tệp (Zero Conflict với SV2 & SV3)
 

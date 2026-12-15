@@ -6,7 +6,7 @@
    - Validation chặt chẽ (targetId, content >= 20 ký tự, fileUrl http/https hợp lệ)
    - Hỗ trợ Tạo bài nộp mới (Create) & Nộp lại / Cập nhật bài cũ (Update)
    ===================================================================== */
-import { getAll, create, update } from '../api.js';
+import { getAll, getById, create, update } from '../api.js';
 import {
   initApp,
   escapeHTML,
@@ -370,33 +370,34 @@ function bindSubmissionEvents() {
       try {
         const nowIso = new Date().toISOString();
         if (submState.editingSubmissionId) {
+          await getById('submissions', submState.editingSubmissionId);
           const updated = await update('submissions', submState.editingSubmissionId, {
             content,
             fileUrl,
             status: 'pending',
             submittedAt: nowIso
           });
-          const idx = submState.mySubmissions.findIndex((s) => s.id === updated.id);
-          if (idx !== -1) submState.mySubmissions[idx] = updated;
-          showToast(`Đã cập nhật và nộp lại bài ${updated.id} thành công!`, 'success');
-        } else {
-          const created = await create('submissions', {
-            studentId: session.user.id,
-            targetId,
-            type: targetType,
-            content,
-            fileUrl,
-            status: 'pending',
-            submittedAt: nowIso
-          });
-          submState.mySubmissions.unshift(created);
+          await loadSubmissionsData();
           showToast('Đã gửi bài nộp thành công!', 'success');
+          els.form.reset();
+          clearFormValidation();
+          exitEditMode();
+          return;
         }
-
+        await create('submissions', {
+          studentId: session.user.id,
+          targetId,
+          type: targetType,
+          content,
+          fileUrl,
+          status: 'pending',
+          submittedAt: nowIso
+        });
         els.form.reset();
         clearFormValidation();
         exitEditMode();
-        renderSubmissionsTable();
+        await loadSubmissionsData();
+        showToast('Đã gửi bài nộp thành công!', 'success');
       } catch (error) {
         showToast(
           error && error.message ? error.message : 'Không thể lưu bài nộp. Vui lòng thử lại.',

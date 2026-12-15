@@ -6,7 +6,7 @@
    - Bộ thẻ Flashcard 3D lật 2 mặt ôn tập kiến thức liên môn
    - Danh sách Huy hiệu (Đã mở khóa / Đang phấn đấu) + 3 trạng thái dữ liệu
    ===================================================================== */
-import { getAll } from '../api.js';
+import { getAll, getById } from '../api.js';
 import {
   initApp,
   escapeHTML,
@@ -342,6 +342,23 @@ async function loadDashboardData() {
       title: 'Đang tải dữ liệu bảng điều khiển…',
       message: 'Đang tổng hợp dự án, nhiệm vụ, thử thách và huy hiệu của bạn.'
     });
+  }
+
+  // Bổ sung getById để đồng bộ tên và trạng thái tài khoản học sinh mới nhất
+  try {
+    const freshUser = await getById('users', userId);
+    if (freshUser && freshUser.status !== 'active') {
+      if (stateContainer) {
+        stateContainer.hidden = false;
+        renderState(stateContainer, 'error', {
+          title: 'Tài khoản không còn hoạt động',
+          message: 'Tài khoản của bạn đã bị khóa hoặc lưu trữ. Vui lòng đăng nhập lại.'
+        });
+      }
+      return;
+    }
+  } catch {
+    /* Nếu bật forceError thì khối Promise.all bên dưới sẽ xử lý thống nhất */
   }
 
   try {

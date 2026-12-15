@@ -330,6 +330,19 @@ function initLoginPage(form) {
     });
   }
 
+  // Gắn data-label cho bảng tài khoản demo để khớp bố cục xếp chồng trên Mobile
+  const demoTable = document.getElementById('demo-accounts-table');
+  if (demoTable) {
+    const labels = ['Vai trò', 'Tài khoản', 'Mật khẩu', 'Thao tác'];
+    demoTable.querySelectorAll('tbody tr').forEach((row) => {
+      [...row.children].forEach((td, idx) => {
+        if (labels[idx] && !td.hasAttribute('data-label')) {
+          td.setAttribute('data-label', labels[idx]);
+        }
+      });
+    });
+  }
+
   // Nút "Điền nhanh" ở bảng tài khoản demo phục vụ test & quay OBS
   document.querySelectorAll('.auth-fill-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
