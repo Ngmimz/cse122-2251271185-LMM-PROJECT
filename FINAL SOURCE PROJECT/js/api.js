@@ -1,14 +1,22 @@
 /* =====================================================================
    StemQuest — js/api.js (SV3)
-   Fetch API Wrapper + LocalStorage Fallback + Soft Delete
+   Fetch API Wrapper + LocalStorage Fallback + Soft Delete + 9 trạng thái dữ liệu
    - Thử gọi JSON Server trong timeoutMs; nếu server tắt => đọc/ghi localStorage.
+   - Server bật: mọi bản ghi đọc/ghi được chép sang localStorage để hai nơi khớp nhau.
    - Hỗ trợ mô phỏng trạng thái cho video demo: delayMs, forceError, forceEmpty.
+
+   getAll · getById   GET       create    POST
+   update             PATCH     replace   PUT
+   softDelete         PATCH status (dữ liệu nghiệp vụ)
+   remove             DELETE (chỉ tasks, notifications)
+   loadWithState      báo loading → success | empty | error cho giao diện
    ===================================================================== */
 import { DEFAULT_DB } from './seed-data.js';
 
 export const API_CONFIG = {
   baseUrl: 'http://localhost:3000',
-  timeoutMs: 800,
+  timeoutMs: 800, // thời gian chờ khi dò xem server có bật không
+  requestTimeoutMs: 8000, // đã biết server bật thì chờ lâu hơn, tránh nhảy sang localStorage vì phản hồi chậm
   delayMs: 0,
   forceError: false,
   forceEmpty: false
@@ -20,10 +28,13 @@ const DB_VERSION_KEY = 'stemquest_db_version';
 const DB_VERSION = '2';
 const FLAGS_KEY = 'stemquest_api_flags';
 const MODE_KEY = 'stemquest_api_mode';
-const MODE_TTL_MS = 60 * 1000;
+const RETRY_AFTER_MS = 60 * 1000;
 
 /** Các tài nguyên dạng object đơn (json-server: GET/PATCH /programConfig, không có /:id). */
 const SINGULAR_RESOURCES = new Set(['programConfig']);
+
+/** Chỉ các bảng này được xóa hẳn. Dữ liệu nghiệp vụ còn lại phải dùng softDelete(). */
+const HARD_DELETE_ALLOWED = new Set(['tasks', 'notifications']);
 
 /** Tiền tố ID chuỗi cho từng thực thể. */
 export const ID_PREFIX = {
@@ -57,6 +68,50 @@ class OfflineError extends Error {
   }
 }
 
+/* ---------- 9 trạng thái dữ liệu chuẩn ----------
+   4 trạng thái của một lần gọi API:  loading · empty · success · error
+   5 trạng thái của một bản ghi:      pending · completed · rejected · disabled · archived
+   Bản ghi đang dùng bình thường (status "active") được tính là success. */
+export const DATA_STATES = Object.freeze({
+  loading: 'Đang tải',
+  empty: 'Rỗng',
+  success: 'Thành công',
+  error: 'Lỗi',
+  pending: 'Đang chờ',
+  completed: 'Hoàn thành',
+  rejected: 'Bị từ chối',
+  disabled: 'Vô hiệu hóa',
+  archived: 'Đã hủy / Lưu trữ'
+});
+
+/** Các giá trị status khác trong db.json được quy về 9 trạng thái trên. */
+const STATUS_ALIAS = { active: 'success', reviewed: 'completed', in_progress: 'pending', cancelled: 'archived' };
+
+/** Trạng thái chuẩn của một bản ghi. VD: { status: 'in_progress' } → 'pending'. Status lạ được coi là đang chờ. */
+export function toDataState(record) {
+  const status = record?.status || 'active';
+  return STATUS_ALIAS[status] || (Object.keys(DATA_STATES).includes(status) ? status : 'pending');
+}
+
+/**
+ * Chạy một lời gọi API và báo từng trạng thái cho giao diện: loading → success | empty | error.
+ * @param {() => Promise<any>} loader VD: () => getAll('users')
+ * @param {(result: { state: string, data?: any, error?: Error }) => void} onState
+ */
+export async function loadWithState(loader, onState) {
+  onState({ state: 'loading' });
+  let result;
+  try {
+    const data = await loader();
+    const isEmpty = !data || (Array.isArray(data) && !data.length);
+    result = { state: isEmpty ? 'empty' : 'success', data };
+  } catch (error) {
+    result = { state: 'error', error };
+  }
+  onState(result);
+  return result;
+}
+
 /* ---------- Cờ mô phỏng (lưu localStorage để giữ qua các trang) ---------- */
 (function loadPersistedFlags() {
   try {
@@ -81,19 +136,24 @@ export function setApiFlags(partial = {}) {
   return { ...next };
 }
 
-/* ---------- Ghi nhớ chế độ server / local ---------- */
+/* ---------- Ghi nhớ chế độ server / local ----------
+   Kết quả dò được giữ suốt phiên của tab, nhờ vậy Console không báo lỗi kết nối lặp lại.
+   Riêng trường hợp server đang chạy thì bị tắt (lost): sau 60 giây tự dò lại. */
 function readMode() {
+  // Trang đã đưa lên mạng (https) không có JSON Server: dùng thẳng localStorage
+  if (window.location.protocol === 'https:') return 'local';
   try {
     const cached = JSON.parse(sessionStorage.getItem(MODE_KEY) || 'null');
-    if (cached && Date.now() - cached.at < MODE_TTL_MS) return cached.mode;
+    const expired = cached?.lost && Date.now() - cached.at > RETRY_AFTER_MS;
+    if (cached && !expired) return cached.mode;
   } catch {
     sessionStorage.removeItem(MODE_KEY);
   }
   return 'unknown';
 }
 
-function writeMode(mode) {
-  sessionStorage.setItem(MODE_KEY, JSON.stringify({ mode, at: Date.now() }));
+function writeMode(mode, lost = false) {
+  sessionStorage.setItem(MODE_KEY, JSON.stringify({ mode, lost, at: Date.now() }));
 }
 
 /** Trả về 'server' | 'local' | 'unknown' (chưa gọi API lần nào). */
@@ -206,13 +266,57 @@ const local = {
     db[resource][index] = { ...db[resource][index], ...payload, id: db[resource][index].id };
     writeLocalDB(db);
     return clone(db[resource][index]);
+  },
+  replace(resource, id, payload) {
+    const db = readLocalDB();
+    if (SINGULAR_RESOURCES.has(resource)) {
+      db[resource] = { id: db[resource].id, ...payload };
+      writeLocalDB(db);
+      return clone(db[resource]);
+    }
+    const index = db[resource].findIndex((item) => String(item.id) === String(id));
+    if (index === -1) throw new ApiError('Không tìm thấy bản ghi để thay thế.', 404);
+    db[resource][index] = { id: db[resource][index].id, ...payload };
+    writeLocalDB(db);
+    return clone(db[resource][index]);
+  },
+  remove(resource, id) {
+    const db = readLocalDB();
+    const index = db[resource].findIndex((item) => String(item.id) === String(id));
+    if (index === -1) throw new ApiError('Không tìm thấy bản ghi để xóa.', 404);
+    db[resource].splice(index, 1);
+    writeLocalDB(db);
+    return true;
   }
 };
 
+/**
+ * Chép bản ghi JSON Server vừa trả về sang localStorage (thêm mới hoặc ghi đè theo id).
+ * Nhờ vậy hai nơi khớp nhau, và nếu server tắt thì web chạy tiếp với dữ liệu mới nhất.
+ */
+function mirrorToLocal(resource, data) {
+  if (!data) return;
+  try {
+    const db = readLocalDB();
+    if (SINGULAR_RESOURCES.has(resource)) {
+      db[resource] = data;
+    } else {
+      [].concat(data).forEach((row) => {
+        const index = db[resource].findIndex((item) => String(item.id) === String(row.id));
+        if (index === -1) db[resource].push(row);
+        else db[resource][index] = row;
+      });
+    }
+    writeLocalDB(db);
+  } catch {
+    /* Bản chép chỉ để dự phòng: lỗi ở đây không được làm hỏng thao tác chính */
+  }
+}
+
 /* ---------- Tầng JSON Server ---------- */
-async function serverRequest(path, options = {}) {
+async function serverRequest(path, { timeout = API_CONFIG.requestTimeoutMs, ...options } = {}) {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), API_CONFIG.timeoutMs);
+  const timer = setTimeout(() => controller.abort(), timeout);
   let response;
   try {
     response = await fetch(`${API_CONFIG.baseUrl}/${path}`, {
@@ -241,15 +345,25 @@ function resourcePath(resource, id) {
 /* ---------- Bộ điều phối: server trước, localStorage sau ---------- */
 let probe = null;
 
-/** Chưa biết server bật hay tắt: chỉ gửi MỘT yêu cầu thăm dò, các lời gọi song song cùng chờ. */
+/**
+ * Chưa biết server bật hay tắt: chỉ gửi MỘT yêu cầu thăm dò, các lời gọi song song cùng chờ.
+ * Phải nhận đúng bản ghi cấu hình của StemQuest; cổng 3000 là ứng dụng khác thì dùng localStorage.
+ */
 function detectMode() {
-  probe = probe || serverRequest('programConfig')
-    .then(() => writeMode('server'), (error) => writeMode(error instanceof OfflineError ? 'local' : 'server'))
+  probe = probe || serverRequest('programConfig', { timeout: API_CONFIG.timeoutMs })
+    .then((config) => writeMode(config?.academicYear ? 'server' : 'local'), () => writeMode('local'))
     .finally(() => { probe = null; });
   return probe;
 }
 
-async function run(serverFn, localFn) {
+/** Dò lại JSON Server ngay (nút "Kiểm tra lại" ở trang Cài đặt). Trả về 'server' | 'local'. */
+export async function refreshApiMode() {
+  sessionStorage.removeItem(MODE_KEY);
+  if (readMode() === 'unknown') await detectMode();
+  return readMode();
+}
+
+async function run(resource, serverFn, localFn) {
   if (API_CONFIG.delayMs > 0) await sleep(API_CONFIG.delayMs);
   if (API_CONFIG.forceError) {
     throw new ApiError('Lỗi mô phỏng: không thể tải dữ liệu (forceError đang bật).', 500);
@@ -258,11 +372,11 @@ async function run(serverFn, localFn) {
   if (readMode() !== 'local') {
     try {
       const result = await serverFn();
-      writeMode('server');
+      mirrorToLocal(resource, result);
       return result;
     } catch (error) {
       if (!(error instanceof OfflineError)) throw error;
-      writeMode('local');
+      writeMode('local', true);
     }
   }
   return localFn();
@@ -274,6 +388,7 @@ async function run(serverFn, localFn) {
 export async function getAll(resource, filters = {}) {
   assertResource(resource);
   const result = await run(
+    resource,
     () => serverRequest(`${resource}${SINGULAR_RESOURCES.has(resource) ? '' : buildQuery(filters)}`),
     () => local.getAll(resource, filters)
   );
@@ -284,6 +399,7 @@ export async function getAll(resource, filters = {}) {
 export async function getById(resource, id) {
   assertResource(resource);
   return run(
+    resource,
     () => serverRequest(resourcePath(resource, id)),
     () => local.getById(resource, id)
   );
@@ -291,8 +407,10 @@ export async function getById(resource, id) {
 
 export async function create(resource, payload = {}) {
   assertResource(resource);
-  const record = { id: payload.id || generateId(resource), ...payload };
+  const { id, ...data } = payload;
+  const record = { id: id || generateId(resource), ...data };
   return run(
+    resource,
     () => serverRequest(resource, { method: 'POST', body: JSON.stringify(record) }),
     () => local.create(resource, record)
   );
@@ -303,14 +421,42 @@ export async function update(resource, id, payload = {}) {
   assertResource(resource);
   const { id: _ignored, ...changes } = payload;
   return run(
+    resource,
     () => serverRequest(resourcePath(resource, id), { method: 'PATCH', body: JSON.stringify(changes) }),
     () => local.update(resource, id, changes)
+  );
+}
+
+/** Ghi đè toàn bộ bản ghi (PUT): trường nào không gửi lên sẽ mất. Chỉ sửa vài trường thì dùng update(). */
+export async function replace(resource, id, payload = {}) {
+  assertResource(resource);
+  const { id: payloadId, ...data } = payload;
+  return run(
+    resource,
+    () => serverRequest(resourcePath(resource, id), { method: 'PUT', body: JSON.stringify({ id: id || payloadId, ...data }) }),
+    () => local.replace(resource, id, data)
   );
 }
 
 /** Xóa mềm: chỉ đổi status (archived / disabled ...), không bao giờ DELETE. */
 export async function softDelete(resource, id, nextStatus = 'archived') {
   return update(resource, id, { status: nextStatus });
+}
+
+/** Xóa hẳn (DELETE). Chỉ cho phép với nhiệm vụ con và thông báo; bảng khác phải dùng softDelete(). */
+export async function remove(resource, id) {
+  assertResource(resource);
+  if (!HARD_DELETE_ALLOWED.has(resource)) {
+    throw new ApiError(`Không xóa hẳn dữ liệu "${resource}". Hãy dùng softDelete() để lưu trữ hoặc vô hiệu hóa.`, 400);
+  }
+  return run(
+    resource,
+    async () => {
+      await serverRequest(resourcePath(resource, id), { method: 'DELETE' });
+      try { local.remove(resource, id); } catch { /* bản chép chưa có bản ghi này */ }
+    },
+    () => { local.remove(resource, id); }
+  );
 }
 
 /** Nạp lại dữ liệu mẫu cho localStorage (không ảnh hưởng db.json trên server). */
