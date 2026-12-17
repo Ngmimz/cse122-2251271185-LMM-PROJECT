@@ -3,13 +3,13 @@
    3 trang Khách: Tổng quan STEM · Xem trước thử thách · Gửi phản hồi
    Trang được nhận diện qua <body data-page="...">
    ===================================================================== */
-import { getAll, create } from '../api.js';
+import { getAll, create, loadWithState, toDataState } from '../api.js';
 import {
   initApp, escapeHTML, renderState, showToast, statusBadge,
   pageUrl, isValidEmail, setFieldError, debounce, ROLES
 } from '../main.js';
-
-const STEM = ['S', 'T', 'E', 'M'];
+import { STEM, compareSubjects, colorVar, applySubjectColors, shortName } from './subjects.js';
+import { startTrial } from './challenge-trial.js';
 
 /* Ví dụ minh họa mối liên kết giữa các phân môn (dùng cho sơ đồ SVG) */
 const LINKS = {
@@ -21,7 +21,7 @@ const LINKS = {
   'E-M': 'Tính kích thước, tỉ lệ và tải trọng khi thiết kế.'
 };
 const byStem = (a, b) => STEM.indexOf(a) - STEM.indexOf(b);
-const subjectTag = (subject) => `<span class="subject-tag" data-code="${escapeHTML(subject.code)}">${escapeHTML(subject.code)}</span>`;
+const subjectTag = (subject) => `<span class="subject-tag" style="color:var(${colorVar(subject.code)})">${escapeHTML(subject.code)}</span>`;
 
 /* =====================================================================
    1) TỔNG QUAN STEM
@@ -37,6 +37,7 @@ async function initOverview(session = {}) {
       getAll('subjects'), getAll('projects'), getAll('tasks'), getAll('challenges')
     ]);
     const data = { subjects, projects, tasks, challenges };
+    applySubjectColors(subjects);
     fillFields(data);
     bindDiagram(document.getElementById('stem-diagram'), detail, data);
     renderFeaturedProjects(projectsBox, data);
@@ -49,8 +50,8 @@ async function initOverview(session = {}) {
 /** Nội dung 4 thẻ lĩnh vực có sẵn trong HTML; tên và mô tả lấy theo cấu hình của Admin. */
 function fillFields({ subjects }) {
   subjects.forEach((subject) => {
+    if (!STEM.includes(subject.code)) return;
     const card = document.querySelector(`.field-card[data-code="${subject.code}"]`);
-    if (!card) return;
     card.querySelector('h3').textContent = subject.name;
     card.querySelector('.field-text').textContent = subject.description;
   });
@@ -64,7 +65,7 @@ function bindDiagram(svgEl, detail, data) {
   nodes.forEach((node) => {
     const subject = subjectByCode[node.dataset.code];
     if (!subject) return;
-    node.querySelector('.stem-node-name').textContent = subject.name;
+    node.querySelector('.stem-node-name').textContent = shortName(subject.name, 18);
     node.setAttribute('aria-label', subject.name);
     node.classList.toggle('is-disabled', subject.status !== 'active');
   });
@@ -118,14 +119,15 @@ function renderSubjectDetail(box, code, data, subjectByCode) {
 
 function renderFeaturedProjects(box, { projects, tasks, subjects }) {
   const subjectById = Object.fromEntries(subjects.map((s) => [s.id, s]));
-  const visible = projects.filter((p) => p.status !== 'archived').slice(0, 3);
+  // Chỉ trưng bày dự án đang chạy hoặc đã hoàn thành, không lộ bản nháp hay dự án đã lưu trữ
+  const visible = projects.filter((p) => ['success', 'completed'].includes(toDataState(p))).slice(0, 3);
   if (!visible.length) {
     renderState(box, 'empty', { title: 'Chưa có dự án trưng bày', message: 'Dự án sẽ xuất hiện khi giáo viên công bố.' });
     return;
   }
   box.innerHTML = `<div class="grid-3">${visible.map((project) => {
     const used = [...new Set(tasks.filter((t) => t.projectId === project.id).map((t) => t.subjectId))]
-      .map((id) => subjectById[id]).filter(Boolean).sort((a, b) => byStem(a.code, b.code));
+      .map((id) => subjectById[id]).filter(Boolean).sort(compareSubjects);
     return `
       <article class="card project-card">
         <div class="flex flex-wrap">${used.map(subjectTag).join('')}</div>
@@ -137,8 +139,8 @@ function renderFeaturedProjects(box, { projects, tasks, subjects }) {
 }
 
 /* =====================================================================
-   2) XEM TRƯỚC THỬ THÁCH
-   Khách chỉ đọc nội dung; làm bài và nộp bài cần tài khoản Học sinh.
+   2) XEM TRƯỚC VÀ CHƠI THỬ THỬ THÁCH
+   Khách đọc đề và chơi thử, không lưu điểm; nộp bài thật cần tài khoản Học sinh.
    ===================================================================== */
 const DIFFICULTY = { easy: ['Dễ', 1], medium: ['Vừa', 2], hard: ['Khó', 3] };
 
@@ -147,7 +149,8 @@ function difficultyHTML(level) {
   return `<span class="difficulty" data-rank="${rank}"><i></i><i></i><i></i>${label}</span>`;
 }
 
-const minutes = (seconds) => `${Math.round((Number(seconds) || 0) / 60)} phút`;
+/** 420 → '7 phút', 90 → '1 phút 30 giây', 45 → '45 giây' */
+const minutes = (seconds) => [[Math.floor(seconds / 60), 'phút'], [Math.floor(seconds % 60), 'giây']].filter(([n]) => n).map((part) => part.join(' ')).join(' ');
 
 async function initChallengePreview({ user, role }) {
   const layout = document.getElementById('challenge-layout');
@@ -175,22 +178,28 @@ async function initChallengePreview({ user, role }) {
     return;
   }
   if (role === 'guest' && data.config.allowGuestPreview === false) {
-    renderState(notice, 'empty', {
-      title: 'Chế độ xem trước đang tắt', message: 'Đăng nhập để xem và tham gia thử thách.',
-      actionText: 'Đăng nhập', onAction: () => { window.location.href = pageUrl('login'); }
-    });
+    renderState(notice, 'empty', user
+      ? { title: 'Chế độ xem trước đang tắt', message: 'Tài khoản Khách chưa xem được thử thách lúc này.' }
+      : {
+        title: 'Chế độ xem trước đang tắt', message: 'Đăng nhập để xem và tham gia thử thách.',
+        actionText: 'Đăng nhập', onAction: () => { window.location.href = pageUrl('login'); }
+      });
     return;
   }
+  applySubjectColors(data.subjects);
   const subjectById = Object.fromEntries(data.subjects.filter((s) => s.status === 'active').map((s) => [s.id, s]));
-  const available = data.challenges.filter((c) => subjectById[c.subjectId]);
+  // Thử thách chưa đặt thời gian thì dùng thời gian mặc định trong Cấu hình chương trình
+  const secondsFor = (challenge) => [challenge.timeLimit, data.config.defaultChallengeTime].map(Number).find((n) => n > 0) || 300;
+  const available = data.challenges.filter((c) => subjectById[c.subjectId]).map((c) => ({ ...c, timeLimit: secondsFor(c) }));
   notice.innerHTML = '';
   layout.classList.remove('hidden');
 
   let code = '';
   let selectedId = available[0]?.id;
-  const active = Object.values(subjectById).sort((a, b) => byStem(a.code, b.code));
+  let trial = null; // lượt chơi thử đang mở trong khung xem trước
+  const active = Object.values(subjectById).sort(compareSubjects);
   filters.innerHTML = `<button type="button" class="filter-btn" data-code="" aria-pressed="true">Tất cả</button>` +
-    active.map((s) => `<button type="button" class="filter-btn" data-code="${escapeHTML(s.code)}" aria-pressed="false"><i style="background:var(--stem-${escapeHTML(s.code.toLowerCase())})"></i>${escapeHTML(s.name)}</button>`).join('');
+    active.map((s) => `<button type="button" class="filter-btn" data-code="${escapeHTML(s.code)}" aria-pressed="false"><i style="background:var(${colorVar(s.code)})"></i>${escapeHTML(s.name)}</button>`).join('');
 
   const showPanel = () => {
     const challenge = available.find((c) => c.id === selectedId);
@@ -198,14 +207,34 @@ async function initChallengePreview({ user, role }) {
       renderState(panel, 'empty', { title: 'Chọn một thử thách để xem trước' });
       return;
     }
-    renderChallengePanel(panel, challenge, subjectById[challenge.subjectId], user);
+    const subject = subjectById[challenge.subjectId];
+    renderChallengePanel(panel, challenge, subject, user);
+    panel.querySelector('[data-trial]')?.addEventListener('click', () => {
+      trial = startTrial(panel, {
+        challenge, seconds: challenge.timeLimit, headHTML: panelHead(challenge, subject), loggedIn: Boolean(user),
+        onExit: () => {
+          trial = null;
+          renderList();
+          panel.querySelector('[data-trial]')?.focus({ preventScroll: true });
+        }
+      });
+      showPanelTop();
+    });
+  };
+  /** Cuộn tới khung xem trước khi nó nằm ngoài màn hình (màn hẹp: khung nằm dưới danh sách). */
+  const showPanelTop = () => {
+    const { top } = panel.getBoundingClientRect();
+    if (top < 0 || top > window.innerHeight * 0.6) panel.scrollIntoView({ block: 'start', behavior: 'smooth' });
   };
   const renderList = () => {
     const needle = search.value.trim().toLowerCase();
     const shown = available.filter((c) => (!code || subjectById[c.subjectId].code === code) && (!needle || c.title.toLowerCase().includes(needle)));
     count.textContent = `${shown.length} thử thách`;
-    if (shown.length && !shown.some((c) => c.id === selectedId)) selectedId = shown[0].id;
-    showPanel();
+    // Đang chơi thử thì lọc và tìm kiếm chỉ đổi danh sách, không đụng tới bài đang làm
+    if (!trial) {
+      if (shown.length && !shown.some((c) => c.id === selectedId)) selectedId = shown[0].id;
+      showPanel();
+    }
     if (!shown.length) {
       renderState(list, 'empty', { title: 'Không có thử thách phù hợp', message: 'Thử đổi từ khóa hoặc lĩnh vực.' });
       return;
@@ -228,14 +257,23 @@ async function initChallengePreview({ user, role }) {
     }).join('');
   };
 
-  list.addEventListener('click', (event) => {
+  list.addEventListener('click', async (event) => {
     const btn = event.target.closest('[data-open]');
     if (!btn) return;
-    selectedId = btn.dataset.open;
+    const nextId = btn.dataset.open;
+    if (trial) {
+      if (nextId === trial.challengeId) {
+        showPanelTop();
+        return;
+      }
+      if (!await trial.canLeave()) return;
+      trial.stop();
+      trial = null;
+    }
+    selectedId = nextId;
     renderList();
-    list.querySelector(`[data-open="${selectedId}"]`).focus({ preventScroll: true });
-    // Trên màn hình hẹp, phần xem trước nằm dưới danh sách nên cần cuộn tới
-    if (panel.getBoundingClientRect().top > window.innerHeight * 0.6) panel.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    list.querySelector(`[data-open="${CSS.escape(selectedId)}"]`)?.focus({ preventScroll: true });
+    showPanelTop();
   });
   filters.addEventListener('click', (event) => {
     const btn = event.target.closest('[data-code]');
@@ -248,26 +286,30 @@ async function initChallengePreview({ user, role }) {
   renderList();
 }
 
-function renderChallengePanel(panel, challenge, subject, user) {
-  const action = !user
-    ? `<a class="btn btn-primary btn-block" href="${pageUrl('login')}">Đăng nhập để tham gia</a>`
-    : user.role === 'student'
-      ? `<a class="btn btn-primary btn-block" href="${pageUrl('student-challenge-arena')}">Vào Đấu trường thử thách</a>`
-      : '<p class="text-small text-muted mb-0">Chỉ tài khoản Học sinh mới tham gia được thử thách.</p>';
-  panel.innerHTML = `
-    <div class="panel-head" style="border-color:var(--stem-${escapeHTML(subject.code.toLowerCase())})">
+const panelHead = (challenge, subject) => `
+    <div class="panel-head" style="border-color:var(${colorVar(subject.code)})">
       <div class="flex">${subjectTag(subject)}<span class="text-small text-muted">${minutes(challenge.timeLimit)}, ${escapeHTML(challenge.points)} điểm</span></div>
       <h2>${escapeHTML(challenge.title)}</h2>
-    </div>
+    </div>`;
+
+function renderChallengePanel(panel, challenge, subject, user) {
+  const trialBtn = challenge.stages?.length ? '<button type="button" class="btn btn-primary btn-block" data-trial>Chơi thử (không lưu điểm)</button>' : '';
+  const action = !user
+    ? `${trialBtn}<a class="btn ${trialBtn ? 'btn-secondary' : 'btn-primary'} btn-block" href="${pageUrl('login')}">Đăng nhập để tham gia</a>`
+    : user.role === 'student'
+      ? `<a class="btn btn-primary btn-block" href="${pageUrl('student-challenge-arena')}">Vào Đấu trường thử thách</a>`
+      : `${trialBtn}<p class="text-small text-muted mb-0">Chỉ tài khoản Học sinh mới làm bài và nhận điểm.</p>`;
+  panel.innerHTML = `
+    ${panelHead(challenge, subject)}
     <h3>Tình huống</h3>
     <p>${escapeHTML(challenge.description)}</p>
-    <h3>Mục tiêu</h3>
-    <p>${escapeHTML(challenge.objective)}</p>
-    <h3>Bốn bước thực hiện</h3>
+    ${challenge.objective ? `<h3>Mục tiêu</h3><p>${escapeHTML(challenge.objective)}</p>` : ''}
+    ${challenge.stages?.length ? `
+    <h3>${challenge.stages.length === 4 ? 'Bốn' : 'Các'} bước thực hiện</h3>
     <ol class="step-list">
-      ${(challenge.stages || []).map((stage) => `<li><strong>${escapeHTML(stage.name)}</strong><span>${escapeHTML(stage.prompt)}</span></li>`).join('')}
-    </ol>
-    ${action}`;
+      ${challenge.stages.map((stage) => `<li><strong>${escapeHTML(stage.name)}</strong><span>${escapeHTML(stage.prompt)}</span></li>`).join('')}
+    </ol>` : ''}
+    <div class="vs-panel-actions">${action}</div>`;
 }
 
 /* =====================================================================
@@ -372,19 +414,17 @@ async function initTopicFeedback({ user }) {
     }
   });
 
-  async function loadRecent() {
-    renderState(listBox, 'loading', { title: 'Đang tải…' });
-    try {
-      const recent = (await getAll('feedbacks')).sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)).slice(0, 4);
-      if (!recent.length) {
-        renderState(listBox, 'empty', { title: 'Chưa có chủ đề nào', message: 'Hãy là người đầu tiên đề xuất.' });
-        return;
+  function loadRecent() {
+    return loadWithState(() => getAll('feedbacks'), ({ state, data, error }) => {
+      if (state === 'loading') renderState(listBox, 'loading', { title: 'Đang tải…' });
+      else if (state === 'error') renderState(listBox, 'error', { message: error.message, onAction: loadRecent });
+      else if (state === 'empty') renderState(listBox, 'empty', { title: 'Chưa có chủ đề nào', message: 'Hãy là người đầu tiên đề xuất.' });
+      else {
+        const recent = data.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)).slice(0, 4);
+        // Chỉ hiện tên chủ đề và trạng thái, không công khai tên hay email người gửi
+        listBox.innerHTML = `<ul class="topic-list">${recent.map((fb) => `<li><span>${escapeHTML(fb.topicTitle)}</span>${statusBadge(fb.status)}</li>`).join('')}</ul>`;
       }
-      // Chỉ hiện tên chủ đề và trạng thái, không công khai tên hay email người gửi
-      listBox.innerHTML = `<ul class="topic-list">${recent.map((fb) => `<li><span>${escapeHTML(fb.topicTitle)}</span>${statusBadge(fb.status)}</li>`).join('')}</ul>`;
-    } catch (error) {
-      renderState(listBox, 'error', { message: error.message, onAction: loadRecent });
-    }
+    });
   }
 
   prefill();
