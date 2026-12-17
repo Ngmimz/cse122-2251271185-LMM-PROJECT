@@ -6,7 +6,7 @@
   <meta name="description" content="Cài đặt tài khoản, giao diện, thông báo và bảo mật trên StemQuest.">
   <title>Cài đặt · StemQuest</title>
   <link rel="icon" type="image/svg+xml" href="../assets/icons/favicon.svg">
-  <script>document.documentElement.setAttribute('data-theme', localStorage.getItem('stemquest_theme') === 'dark' ? 'dark' : 'light');</script>
+  <script>document.documentElement.setAttribute('data-theme', localStorage.getItem('stemquest_theme') === 'dark' ? 'dark' : 'light'); document.documentElement.setAttribute('data-font-size', localStorage.getItem('stemquest_font_size') || 'medium');</script>
   <link rel="stylesheet" href="../css/style.css">
   <link rel="stylesheet" href="../css/pages/admin.css">
   <link rel="stylesheet" href="../css/responsive.css">
@@ -34,7 +34,8 @@
         </nav>
 
         <div class="stack">
-          <form class="stack" id="settings-form" novalidate autocomplete="off">
+          <div id="settings-state"></div>
+          <form class="stack hidden" id="settings-form" novalidate autocomplete="off">
             <section class="card setting-section" id="sec-account" aria-labelledby="account-title">
               <div class="setting-intro"><h2 id="account-title">Tài khoản</h2><p>Tên và email hiển thị với giáo viên, bạn học.</p></div>
               <div class="form-row">
@@ -116,7 +117,7 @@
                 <div class="form-group">
                   <label for="pw-current">Mật khẩu hiện tại</label>
                   <div class="input-affix">
-                    <input id="pw-current" type="password" class="form-control" autocomplete="current-password" aria-describedby="pw-current-error">
+                    <input id="pw-current" type="password" class="form-control" autocomplete="current-password" disabled aria-describedby="pw-current-error">
                     <button type="button" class="btn btn-ghost btn-sm" data-toggle-password="pw-current" aria-pressed="false" aria-label="Hiện hoặc ẩn: Mật khẩu hiện tại">Hiện</button>
                   </div>
                   <div class="form-error" id="pw-current-error" aria-live="polite"></div>
@@ -124,7 +125,7 @@
                 <div class="form-group">
                   <label for="pw-new">Mật khẩu mới</label>
                   <div class="input-affix">
-                    <input id="pw-new" type="password" class="form-control" autocomplete="new-password" aria-describedby="pw-new-error">
+                    <input id="pw-new" type="password" class="form-control" autocomplete="new-password" disabled aria-describedby="pw-new-error">
                     <button type="button" class="btn btn-ghost btn-sm" data-toggle-password="pw-new" aria-pressed="false" aria-label="Hiện hoặc ẩn: Mật khẩu mới">Hiện</button>
                   </div>
                   <div class="pw-meter" id="pw-meter" data-level="" aria-live="polite"><span class="meter-bar"><i></i><i></i><i></i><i></i></span><span class="meter-label form-hint"></span></div>
@@ -133,12 +134,12 @@
                 <div class="form-group">
                   <label for="pw-confirm">Nhập lại mật khẩu mới</label>
                   <div class="input-affix">
-                    <input id="pw-confirm" type="password" class="form-control" autocomplete="new-password" aria-describedby="pw-confirm-error">
+                    <input id="pw-confirm" type="password" class="form-control" autocomplete="new-password" disabled aria-describedby="pw-confirm-error">
                     <button type="button" class="btn btn-ghost btn-sm" data-toggle-password="pw-confirm" aria-pressed="false" aria-label="Hiện hoặc ẩn: Nhập lại mật khẩu mới">Hiện</button>
                   </div>
                   <div class="form-error" id="pw-confirm-error" aria-live="polite"></div>
                 </div>
-                <button type="submit" class="btn btn-secondary">Đổi mật khẩu</button>
+                <button type="submit" class="btn btn-secondary" disabled>Đổi mật khẩu</button>
               </form>
               <hr>
               <h3>Phiên đăng nhập</h3>
