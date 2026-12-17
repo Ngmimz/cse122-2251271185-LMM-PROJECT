@@ -26,7 +26,7 @@ Không dùng Bootstrap, Tailwind, jQuery, Chart.js hay bất kỳ thư viện UI
 |---|---|---|
 | **SV1** | `js/main.js`, `modules/auth.js`, `modules/student-dashboard.js`, `modules/student-arena.js`, `modules/student-project.js`, `modules/student-submission.js` | projects (R), tasks (C/R/U), challenges (R), submissions (C/R/U), scores (R) |
 | **SV2** | `js/leaderboard.js`, `modules/teacher-dashboard.js`, `modules/teacher-projects.js`, `modules/teacher-challenges.js`, `modules/teacher-grading.js`, `modules/notifications.js` | projects, tasks, challenges (C/R/U/D mềm), submissions (R/U), scores (C/R/U) |
-| **SV3** | `js/api.js`, `modules/admin-dashboard.js`, `modules/admin-users.js`, `modules/admin-config.js`, `modules/visitor.js`, `modules/profile-settings.js` | users (C/R/U/D mềm), subjects (R/U/vô hiệu hóa), badges (C/R/U/D mềm), feedbacks (C/R/U), programConfig (R/U), thống kê toàn bộ |
+| **SV3** | `js/api.js`, `modules/admin-dashboard.js`, `modules/admin-users.js`, `modules/admin-config.js`, `modules/visitor.js`, `modules/profile-settings.js`, `modules/challenge-trial.js`, tiện ích `modules/activity.js`, `modules/subjects.js` | users (C/R/U/D mềm), subjects (C/R/U/vô hiệu hóa), badges (C/R/U/D mềm), feedbacks (C/R/U), programConfig (R/U), thống kê toàn bộ |
 
 Tệp dùng chung (`css/style.css`, `css/responsive.css`, `db.json`, `js/seed-data.js`) chỉ sửa khi cả nhóm đã thống nhất, mỗi người tự giữ tệp `css/pages/*.css` và `js/modules/*.js` của mình để tránh xung đột Git.
 
@@ -37,6 +37,7 @@ Tệp dùng chung (`css/style.css`, `css/responsive.css`, `db.json`, `js/seed-da
 | Học sinh | `student01` | `123456` |
 | Giáo viên | `teacher01` | `123456` |
 | Quản trị viên | `admin01` | `123456` |
+| Khách có tài khoản | `guest01` | `123456` |
 
 Ngoài ra có `student02` (hoạt động), `student03` (**đã khóa**), `teacher02` (**đã lưu trữ**) để trình diễn các trạng thái tài khoản.
 
@@ -49,13 +50,18 @@ Nút **● DEMO** ở góc trái dưới mỗi trang cho phép: đăng nhập nh
 ### Cách 1 – Chỉ cần Live Server (dữ liệu lưu LocalStorage)
 1. Mở thư mục dự án bằng VS Code, cài extension **Live Server**.
 2. Chuột phải `index.html` → **Open with Live Server**.
-3. `js/api.js` thử gọi `http://localhost:3000` trong 800 ms; không có server thì tự động đọc/ghi LocalStorage (dữ liệu mồi từ `js/seed-data.js`).
+3. Khi mở tab, `js/api.js` dò `http://localhost:3000` một lần trong 800 ms; không có server thì đọc/ghi LocalStorage cho cả phiên (dữ liệu mồi từ `js/seed-data.js`).
+
+Lần dò này để lại đúng 1 dòng đỏ `ERR_CONNECTION_REFUSED` trong Console; các trang mở sau trong cùng tab không còn. Bản đưa lên mạng (`https`) không dò.
 
 ### Cách 2 – Live Server + JSON Server (dữ liệu ghi thẳng vào `db.json`)
 ```bash
 npx json-server@0.17.4 --watch db.json --port 3000
 ```
-Giữ cửa sổ terminal này, sau đó mở trang bằng Live Server như Cách 1. Trang **Cài đặt → Dữ liệu & Demo** cho biết đang dùng nguồn dữ liệu nào.
+Giữ cửa sổ terminal này, sau đó mở trang bằng Live Server như Cách 1. Trang **Cài đặt → Dữ liệu trình diễn** cho biết đang dùng nguồn dữ liệu nào. Nếu bật JSON Server sau khi đã mở web, bấm **Kiểm tra lại** ở đó hoặc mở tab mới.
+
+- `.vscode/settings.json` bảo Live Server bỏ qua `db.json`. Thiếu nó, mỗi lần web ghi dữ liệu trang sẽ tự tải lại giữa chừng. Tệp này có ở cả thư mục gốc repo và thư mục chứa `index.html`, nên mở thư mục nào trong hai thư mục đó bằng VS Code cũng được.
+- Mọi bản ghi đọc/ghi qua JSON Server được chép sang LocalStorage, nên khi server tắt web chạy tiếp với dữ liệu mới nhất. Thay đổi làm lúc server tắt chỉ nằm trong LocalStorage, không tự ghi ngược vào `db.json`.
 
 > Dùng đúng phiên bản `0.17.4`: bản 1.x đổi cú pháp lọc và cách xử lý ID.
 
@@ -71,6 +77,7 @@ Sau đó tăng `DB_VERSION` trong `js/api.js` để mọi trình duyệt tự n�
 ```
 ├── index.html               # Trang chủ (root)
 ├── db.json                  # Mock API cho JSON Server
+├── .vscode/settings.json    # Live Server bỏ qua db.json
 ├── pages/                   # 23 trang HTML
 ├── css/
 │   ├── style.css            # Design System + component dùng chung
@@ -78,7 +85,7 @@ Sau đó tăng `DB_VERSION` trong `js/api.js` để mọi trình duyệt tự n�
 │   └── pages/               # visitor.css, student.css, teacher.css, admin.css
 ├── js/
 │   ├── seed-data.js         # DEFAULT_DB = nội dung db.json
-│   ├── api.js               # getAll/getById/create/update/softDelete + fallback
+│   ├── api.js               # CRUD + fallback LocalStorage + 9 trạng thái dữ liệu
 │   ├── main.js              # initApp, Role Guard, Toast, Modal, renderState
 │   ├── leaderboard.js       # Canvas xếp hạng (SV2)
 │   └── modules/             # Mỗi trang một module
@@ -90,17 +97,20 @@ Sau đó tăng `DB_VERSION` trong `js/api.js` để mọi trình duyệt tự n�
 - Mọi trang gọi `initApp({ allowedRoles, pageTitle, activeNav })` từ `js/main.js`; khung `header/sidebar/footer` được dựng động.
 - Mọi đường dẫn đi qua `BASE_PATH` (`'.'` ở root, `'..'` trong `pages/`) – chạy đúng trên Live Server và GitHub Pages.
 - Mọi chuỗi người dùng nhập khi đưa vào DOM phải qua `escapeHTML()`.
-- Không xóa cứng: dùng `softDelete(resource, id, 'archived' | 'disabled')` (PATCH `status`).
-- 9 trạng thái UI: `.state-loading`, `.state-empty`, `.state-error`, `.badge-success`, `.badge-pending`, `.badge-rejected`, `.badge-completed`, `.badge-disabled`, `.badge-archived`.
+- `js/api.js`: `getAll` / `getById` (GET), `create` (POST), `update` (PATCH), `replace` (PUT), `softDelete` (PATCH `status`), `remove` (DELETE).
+- Khách chơi thử thử thách ngay trong trang xem trước (`modules/challenge-trial.js`): có đồng hồ và gợi ý, không gọi API, không lưu bài, không tính điểm. Admin tắt **Cho phép Khách xem trước** thì Khách cũng không chơi thử được.
+- Không xóa cứng dữ liệu nghiệp vụ: dùng `softDelete(resource, id, 'archived' | 'disabled')`. `remove()` chỉ chấp nhận `tasks` và `notifications`.
+- 9 trạng thái dữ liệu khai báo ở `DATA_STATES` trong `js/api.js`: 4 trạng thái của lời gọi API (`loading`, `empty`, `success`, `error`) và 5 trạng thái của bản ghi (`pending`, `completed`, `rejected`, `disabled`, `archived`). `loadWithState(loader, onState)` báo từng trạng thái cho giao diện; `toDataState(record)` quy `status` trong `db.json` về 9 trạng thái này.
+- Class CSS tương ứng: `.state-loading`, `.state-empty`, `.state-error`, `.badge-success`, `.badge-pending`, `.badge-rejected`, `.badge-completed`, `.badge-disabled`, `.badge-archived`.
 
 ## 6. Quy ước commit (Conventional Commits)
 
 | Tiền tố | Dùng khi | Ví dụ |
 |---|---|---|
-| `feat:` | Thêm chức năng | `feat: thêm modal khóa tài khoản ở admin-user-management` |
-| `fix:` | Sửa lỗi | `fix: sửa lỗi lọc người dùng theo trạng thái` |
-| `style:` | Chỉ đổi giao diện/định dạng | `style: chỉnh khoảng cách thẻ thử thách trên mobile` |
-| `refactor:` | Tái cấu trúc, không đổi hành vi | `refactor: tách hàm vẽ biểu đồ cột trong admin-dashboard` |
-| `docs:` | Tài liệu | `docs: cập nhật bảng tài khoản demo trong README` |
+| `feat(svX):` | Thêm chức năng | `feat(sv3): thêm modal khóa tài khoản ở admin-user-management` |
+| `fix(svX):` | Sửa lỗi | `fix(sv3): sửa lỗi lọc người dùng theo trạng thái` |
+| `style(svX):` | Chỉ đổi giao diện/định dạng | `style(sv3): chỉnh khoảng cách thẻ thử thách trên mobile` |
+| `refactor(svX):` | Tái cấu trúc, không đổi hành vi | `refactor(sv3): tách hàm vẽ biểu đồ cột trong admin-dashboard` |
+| `docs(svX):` | Tài liệu | `docs(sv3): cập nhật bảng tài khoản demo trong README` |
 
-Mỗi SV làm trên nhánh riêng (`sv1/...`, `sv2/...`, `sv3/...`) và tạo Pull Request vào `main`.
+Mỗi SV làm trên nhánh riêng (`feat/sv1-*`, `feat/sv2-*`, `feat/sv3-*`, `fix/svX-*`) tách từ `dev` và tạo Pull Request vào `dev`. Nhánh `main` chỉ nhận merge từ `dev`.
