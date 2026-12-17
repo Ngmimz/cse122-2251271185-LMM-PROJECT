@@ -3,7 +3,7 @@
    CRUD tài khoản theo vai trò: Thêm · Xem/Lọc · Sửa · Vô hiệu hóa/Khôi phục ·
    Lưu trữ (soft delete) · Chọn nhiều dòng · Xuất CSV
    ===================================================================== */
-import { getAll, create, update, softDelete } from '../api.js';
+import { getAll, create, update, softDelete, loadWithState } from '../api.js';
 import {
   initApp, escapeHTML, renderState, showToast, openModal, confirmDialog,
   statusBadge, formatDate, ROLE_LABELS, isValidEmail, setFieldError, debounce,
@@ -39,16 +39,19 @@ if (ctx) {
   load();
 }
 
-async function load() {
-  renderState(els.tableBox, 'loading', { title: 'Đang tải danh sách người dùng…' });
+function load() {
   els.pagination.innerHTML = '';
-  try {
-    state.users = await getAll('users');
-    render();
-  } catch (error) {
-    renderState(els.tableBox, 'error', { message: error.message, onAction: load });
-    els.summary.innerHTML = '';
-  }
+  return loadWithState(() => getAll('users'), (result) => {
+    if (result.state === 'loading') {
+      renderState(els.tableBox, 'loading', { title: 'Đang tải danh sách người dùng…' });
+    } else if (result.state === 'error') {
+      els.summary.innerHTML = '';
+      renderState(els.tableBox, 'error', { message: result.error.message, onAction: load });
+    } else {
+      state.users = result.data; // danh sách rỗng do render() hiển thị
+      render();
+    }
+  });
 }
 
 /* ---------- Lọc, sắp xếp, phân trang ---------- */
@@ -203,9 +206,16 @@ async function handleBulk(action) {
   }
   const nextStatus = { lock: 'disabled', archive: 'archived', restore: 'active' }[action];
   const verb = { lock: 'Vô hiệu hóa', archive: 'Lưu trữ', restore: 'Khôi phục' }[action];
-  const targets = state.users.filter((u) => state.selected.has(u.id) && u.status !== nextStatus);
+  // Chỉ vô hiệu hóa tài khoản đang hoạt động: tài khoản đã lưu trữ không bị kéo ra khỏi lưu trữ
+  const canApply = (u) => (action === 'lock' ? u.status === 'active' : u.status !== nextStatus);
+  const targets = state.users.filter((u) => state.selected.has(u.id) && canApply(u));
   if (!targets.length) {
-    showToast('Các tài khoản đã chọn đều đang ở trạng thái này.', 'info');
+    showToast(action === 'lock' ? 'Không có tài khoản đang hoạt động nào trong các dòng đã chọn.' : 'Các tài khoản đã chọn đều đang ở trạng thái này.', 'info');
+    return;
+  }
+  const isActiveAdmin = (u) => u.role === 'admin' && u.status === 'active';
+  if (action !== 'restore' && targets.some(isActiveAdmin) && !state.users.some((u) => isActiveAdmin(u) && !targets.includes(u))) {
+    showToast('Phải còn ít nhất một Quản trị viên đang hoạt động.', 'warning');
     return;
   }
   const ok = await confirmDialog(`${verb} ${targets.length} tài khoản đã chọn?`, { confirmText: verb, danger: action !== 'restore' });
@@ -299,7 +309,7 @@ function renderPagination(total, totalPages) {
   });
 }
 
-function clearFilters() {
+function resetFilters() {
   state.keyword = '';
   state.role = '';
   state.status = '';
@@ -307,6 +317,10 @@ function clearFilters() {
   els.search.value = '';
   els.role.value = '';
   els.status.value = '';
+}
+
+function clearFilters() {
+  resetFilters();
   render();
 }
 
@@ -431,7 +445,7 @@ function openUserForm(user) {
     email: () => {
       const v = f('email').value.trim().toLowerCase();
       if (!isValidEmail(v)) return 'Email chưa đúng định dạng.';
-      if (state.users.some((u) => u.email.toLowerCase() === v && u.id !== user?.id)) return 'Email đã được dùng cho tài khoản khác.';
+      if (state.users.some((u) => String(u.email || '').toLowerCase() === v && u.id !== user?.id)) return 'Email đã được dùng cho tài khoản khác.';
       return '';
     },
     classId: () => {
@@ -444,6 +458,7 @@ function openUserForm(user) {
       const v = f('password').value;
       if (!isEdit && !v) return 'Vui lòng đặt mật khẩu.';
       if (v && v.length < 6) return 'Mật khẩu tối thiểu 6 ký tự.';
+      if (v && !v.trim()) return 'Mật khẩu không được chỉ gồm dấu cách.'; // trang đăng nhập từ chối mật khẩu này
       return '';
     }
   };
@@ -488,7 +503,11 @@ function openUserForm(user) {
       if (isEdit) {
         const saved = await update('users', user.id, payload);
         Object.assign(user, saved);
-        if (me && me.id === user.id) setCurrentUser(saved);
+        if (me && me.id === user.id) {
+          setCurrentUser(saved);
+          document.querySelectorAll('.user-chip .user-name').forEach((el) => { el.textContent = saved.fullName; });
+          document.querySelectorAll('.user-chip .avatar').forEach((el) => { el.textContent = initials(saved.fullName); });
+        }
         showToast('Đã cập nhật tài khoản.', 'success');
       } else {
         const saved = await create('users', {
@@ -497,9 +516,10 @@ function openUserForm(user) {
           createdAt: new Date().toISOString()
         });
         state.users.push(saved);
+        // Bỏ bộ lọc và xếp mới nhất lên đầu để thấy ngay tài khoản vừa tạo
         state.sort = 'createdAt-desc';
         els.sort.value = state.sort;
-        state.page = 1;
+        resetFilters();
         showToast(`Đã tạo tài khoản @${saved.username}.`, 'success');
       }
       modal.close();
