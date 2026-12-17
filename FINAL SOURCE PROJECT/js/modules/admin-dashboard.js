@@ -8,7 +8,8 @@ import {
   initApp, escapeHTML, renderState, showToast, statusBadge, formatDate,
   initials, ROLE_LABELS, ICONS, debounce
 } from '../main.js';
-import { buildActivities } from './activity.js';
+import { buildActivities, timeOf } from './activity.js';
+import { STEM, compareSubjects, colorVar, applySubjectColors, shortName } from './subjects.js';
 
 const DAY = 24 * 60 * 60 * 1000;
 const RESOURCES = ['users', 'subjects', 'projects', 'tasks', 'challenges', 'submissions', 'scores', 'feedbacks', 'badges', 'programConfig'];
@@ -28,6 +29,7 @@ async function load() {
   try {
     const results = await Promise.all(RESOURCES.map((r) => getAll(r)));
     db = Object.fromEntries(RESOURCES.map((r, i) => [r, results[i]]));
+    applySubjectColors(db.subjects);
   } catch (error) {
     db = null;
     panels.forEach((el, i) => renderState(el, 'error', { message: i === 0 ? error.message : '', onAction: load }));
@@ -77,7 +79,8 @@ function getPeriod(key) {
   return { start: end - days * DAY, end, step: (days === 7 ? 1 : 5) * DAY, previousStart: end - 2 * days * DAY };
 }
 
-const createdBefore = (list, time) => list.filter((item) => new Date(item.createdAt).getTime() < time);
+/** Bản ghi thiếu ngày tạo vẫn được đếm (coi như có từ trước), để KPI luôn bằng số bản ghi thật. */
+const createdBefore = (list, time) => list.filter((item) => timeOf(item.createdAt) < time);
 
 /* =====================================================================
    3) KPI
@@ -219,10 +222,11 @@ function renderGrowthChart({ start, end, step, previousStart }) {
 /* ---------- 4.2 Cột: dự án theo lĩnh vực ---------- */
 function renderSubjectChart() {
   const box = $('subject-chart');
-  const rows = ['S', 'T', 'E', 'M'].map((code) => {
-    const subject = db.subjects.find((s) => s.code === code);
-    const ids = new Set(db.tasks.filter((t) => t.subjectId === subject?.id).map((t) => t.projectId));
-    return { code, name: subject?.name || code, value: db.projects.filter((p) => ids.has(p.id)).length };
+  // 4 phân môn gốc luôn có cột; phân môn Admin thêm mới có cột khi đang bật
+  const subjects = db.subjects.filter((s) => STEM.includes(s.code) || s.status === 'active').sort(compareSubjects);
+  const rows = (subjects.length ? subjects : STEM.map((code) => ({ code, name: code }))).map((subject) => {
+    const ids = new Set(db.tasks.filter((t) => t.subjectId === subject.id).map((t) => t.projectId));
+    return { code: subject.code, name: subject.name, value: db.projects.filter((p) => ids.has(p.id)).length };
   });
   const width = Math.max(260, box.clientWidth);
   const height = 240;
@@ -230,6 +234,7 @@ function renderSubjectChart() {
   const { top: max, step } = niceMax(Math.max(1, ...rows.map((r) => r.value)));
   const band = (right - left) / rows.length;
   const barW = 24;
+  const barLabel = (r) => (band < 56 ? r.code : shortName(r.name, Math.floor(band / 7)));
 
   box.innerHTML = `
     <svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img"
@@ -244,9 +249,9 @@ function renderSubjectChart() {
         return `
           <g class="bar" data-i="${i}" data-x="${cx}" data-y="${y}">
             <rect class="bar-hit" x="${left + band * i}" y="${top}" width="${band}" height="${plotH}"/>
-            <path fill="var(--stem-${r.code.toLowerCase()})" d="M${x} ${top + plotH} V${y + radius} Q${x} ${y} ${x + radius} ${y} H${x + barW - radius} Q${x + barW} ${y} ${x + barW} ${y + radius} V${top + plotH} Z"/>
+            <path fill="var(${colorVar(r.code)})" d="M${x} ${top + plotH} V${y + radius} Q${x} ${y} ${x + radius} ${y} H${x + barW - radius} Q${x + barW} ${y} ${x + barW} ${y + radius} V${top + plotH} Z"/>
             <text class="value-text" x="${cx}" y="${y - 8}" text-anchor="middle">${r.value}</text>
-            <text class="axis-text" x="${cx}" y="${height - 10}" text-anchor="middle">${escapeHTML(r.name)}</text>
+            <text class="axis-text" x="${cx}" y="${height - 10}" text-anchor="middle">${escapeHTML(barLabel(r))}</text>
           </g>`;
       }).join('')}
     </svg>`;
@@ -309,8 +314,8 @@ function renderActivities() {
       <thead><tr><th scope="col">Người dùng</th><th scope="col">Hành động</th><th scope="col">Thời gian</th><th scope="col">Trạng thái</th></tr></thead>
       <tbody>${rows.map((a) => `
         <tr>
-          <td data-label="Người dùng"><div class="user-cell"><span class="avatar">${escapeHTML(initials(a.userName))}</span><strong>${escapeHTML(a.userName)}</strong></div></td>
-          <td data-label="Hành động">${escapeHTML(a.action)}</td>
+          <td data-label="Người dùng" class="cell-text"><div class="user-cell"><span class="avatar">${escapeHTML(initials(a.userName))}</span><strong>${escapeHTML(a.userName)}</strong></div></td>
+          <td data-label="Hành động" class="cell-text">${escapeHTML(a.action)}</td>
           <td data-label="Thời gian" class="nowrap">${formatDate(a.at, true)}</td>
           <td data-label="Trạng thái">${statusBadge(a.status)}</td>
         </tr>`).join('')}</tbody>
@@ -369,6 +374,8 @@ function renderFeatured() {
     </li>`).join('')}</ul>`;
 }
 
+const SEMESTER_LABELS = { HK1: 'Học kỳ 1', HK2: 'Học kỳ 2', HE: 'Học kỳ hè' };
+
 function renderSystem() {
   const cfg = db.programConfig || {};
   const onOff = (on, yes, no) => `<span class="badge ${on ? 'badge-success' : 'badge-disabled'}">${on ? yes : no}</span>`;
@@ -377,10 +384,11 @@ function renderSystem() {
       <dt>Nền tảng</dt><dd>${cfg.maintenanceMode ? '<span class="badge badge-pending">Đang bảo trì</span>' : '<span class="badge badge-success">Hoạt động</span>'}</dd>
       <dt>Nguồn dữ liệu</dt><dd>${getApiMode() === 'server' ? 'JSON Server' : 'LocalStorage'}</dd>
       <dt>Năm học</dt><dd>${escapeHTML(cfg.academicYear || 'Chưa đặt')}</dd>
+      <dt>Học kỳ</dt><dd>${SEMESTER_LABELS[cfg.semester] || SEMESTER_LABELS.HK1}</dd>
       <dt>Khách xem thử</dt><dd>${onOff(cfg.allowGuestPreview, 'Cho phép', 'Đang tắt')}</dd>
       <dt>Thử thách</dt><dd>${onOff(cfg.allowChallenges !== false, 'Đang mở', 'Tạm dừng')}</dd>
     </dl>`;
-  const graded = db.scores.filter((s) => s.gradedBy);
+  const graded = db.scores.filter((s) => s.gradedBy && Number.isFinite(Number(s.score)));
   const average = graded.length ? (graded.reduce((sum, s) => sum + Number(s.score), 0) / graded.length).toFixed(1).replace('.', ',') : '—';
   const stats = [
     ['Bài nộp chờ chấm', db.submissions.filter((s) => s.status === 'pending').length],
