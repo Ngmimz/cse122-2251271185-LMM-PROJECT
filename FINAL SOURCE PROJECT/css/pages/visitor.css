@@ -4,6 +4,9 @@
    Responsive nằm trong css/responsive.css — VÙNG SV3
    ===================================================================== */
 
+/* Chữ dài không có dấu cách do người dùng nhập tự xuống dòng thay vì đẩy vỡ khung */
+.app-main, .modal-box, .toast { overflow-wrap: anywhere; }
+
 /* Khung trang công khai: nội dung giữa trang, rộng tối đa 1200px */
 .no-sidebar .app-main { width: 100%; max-width: calc(1200px + 3rem); margin: 0 auto; }
 .btn-lg { min-height: 44px; padding: 0.65rem 1.25rem; font-size: 0.97rem; }
@@ -118,6 +121,19 @@
 .step-list li::before { content: counter(step); position: absolute; left: 0; top: 0; display: grid; place-items: center; width: 24px; height: 24px; font-size: 0.8rem; font-weight: 600; border: 1px solid var(--border-strong); border-radius: 50%; background: var(--bg-surface); }
 .step-list li:not(:last-child)::after { content: ''; position: absolute; left: 12px; top: 26px; bottom: 2px; border-left: 1px solid var(--border-strong); }
 .step-list span { color: var(--text-muted); }
+
+.vs-panel-actions { display: grid; gap: 0.6rem; }
+.challenge-panel .btn { white-space: normal; text-align: center; }
+
+/* Chơi thử */
+.vs-trial-bar { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.5rem; color: var(--text-muted); }
+.vs-trial-clock { font-size: 1.4rem; color: var(--text-main); }
+.vs-trial-clock.is-low { color: var(--danger); }
+.vs-trial-form { margin-top: 1.1rem; }
+.vs-trial-hint { margin: 0.5rem 0 0; padding: 0.6rem 0.8rem; background: var(--bg-subtle); border-left: 3px solid var(--primary); border-radius: var(--radius-sm); }
+.vs-trial-actions { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0.6rem; margin: 1rem 0 0.6rem; }
+.vs-trial-title:focus { outline: none; }
+.step-list .vs-trial-answer { color: var(--text-main); white-space: pre-line; }
 
 /* ---------- Gửi phản hồi ---------- */
 .feedback-layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 2.5rem; align-items: start; padding-bottom: 2rem; }

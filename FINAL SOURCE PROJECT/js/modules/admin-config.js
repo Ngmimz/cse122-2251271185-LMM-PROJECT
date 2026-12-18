@@ -2,12 +2,13 @@
    StemQuest — js/modules/admin-config.js (SV3)
    Cấu hình chương trình · Phân môn S-T-E-M · Huy hiệu
    ===================================================================== */
-import { getAll, create, update, softDelete } from '../api.js';
+import { getAll, create, update, replace, softDelete } from '../api.js';
 import { DEFAULT_DB } from '../seed-data.js';
 import {
   initApp, escapeHTML, renderState, showToast, openModal, confirmDialog,
   statusBadge, setFieldError
 } from '../main.js';
+import { compareSubjects } from './subjects.js';
 
 const ctx = initApp({ allowedRoles: ['admin'], pageTitle: 'Cấu hình chương trình', activeNav: 'admin-program-config' });
 
@@ -29,6 +30,7 @@ const els = {
   configForm: document.getElementById('config-form'),
   configStatus: document.getElementById('config-status'),
   subjectsBox: document.getElementById('subjects-grid'),
+  addSubjectBtn: document.getElementById('add-subject-btn'),
   badgesBox: document.getElementById('badges-table'),
   addBadgeBtn: document.getElementById('add-badge-btn'),
   badgeFilter: document.getElementById('badge-filter')
@@ -36,6 +38,7 @@ const els = {
 
 if (ctx) {
   load();
+  els.addSubjectBtn.addEventListener('click', () => openSubjectForm(null));
   els.addBadgeBtn.addEventListener('click', () => openBadgeForm(null));
   els.badgeFilter.addEventListener('change', renderBadges);
 }
@@ -71,8 +74,13 @@ function renderConfig() {
   els.configStatus.innerHTML = '';
   els.configForm.classList.remove('hidden');
   const f = (id) => els.configForm.querySelector(`#${id}`);
+  // Dữ liệu lưu từ trước khi có trường học kỳ (hoặc giá trị lạ) được coi là Học kỳ 1
+  if (![...f('cfg-semester').options].some((option) => option.value === cfg.semester)) cfg.semester = 'HK1';
+  let datesFollow = 0; // năm đầu của năm học mà hai ô ngày đang theo
   const fill = () => {
+    datesFollow = Number((cfg.academicYear || '').slice(0, 4));
     f('cfg-year').value = cfg.academicYear || '';
+    f('cfg-semester').value = cfg.semester;
     f('cfg-start').value = cfg.startDate || '';
     f('cfg-end').value = cfg.endDate || '';
     f('cfg-challenges').checked = cfg.allowChallenges !== false;
@@ -90,6 +98,7 @@ function renderConfig() {
   function current() {
     return {
       academicYear: f('cfg-year').value.trim(),
+      semester: f('cfg-semester').value,
       startDate: f('cfg-start').value,
       endDate: f('cfg-end').value,
       allowChallenges: f('cfg-challenges').checked,
@@ -111,6 +120,14 @@ function renderConfig() {
     f('cfg-time-hint').textContent = `Tương đương ${Math.floor(sec / 60)} phút${sec % 60 ? ` ${sec % 60} giây` : ''}. Giới hạn từ 60 đến 3600 giây.`;
   }
 
+  /** Hai năm của năm học đang nhập, VD ['2026', '2027']; rỗng nếu ô Năm học chưa đúng dạng. */
+  const schoolYears = () => (/^(\d{4})-(\d{4})$/.exec(f('cfg-year').value.trim()) || []).slice(1);
+  const dateError = (value, emptyMessage) => {
+    if (!value) return emptyMessage;
+    const years = schoolYears();
+    return years.length && !years.includes(value.slice(0, 4)) ? `Ngày phải nằm trong năm học ${years.join('-')}.` : '';
+  };
+
   const rules = {
     'cfg-year': () => {
       const v = f('cfg-year').value.trim();
@@ -119,11 +136,9 @@ function renderConfig() {
       if (Number(match[2]) !== Number(match[1]) + 1) return 'Năm sau phải lớn hơn năm trước đúng 1 năm.';
       return '';
     },
-    'cfg-start': () => (f('cfg-start').value ? '' : 'Vui lòng chọn ngày bắt đầu.'),
-    'cfg-end': () => {
-      if (!f('cfg-end').value) return 'Vui lòng chọn ngày kết thúc.';
-      return f('cfg-end').value > f('cfg-start').value ? '' : 'Ngày kết thúc phải sau ngày bắt đầu.';
-    },
+    'cfg-start': () => dateError(f('cfg-start').value, 'Vui lòng chọn ngày bắt đầu.'),
+    'cfg-end': () => dateError(f('cfg-end').value, 'Vui lòng chọn ngày kết thúc.')
+      || (f('cfg-end').value > f('cfg-start').value ? '' : 'Ngày kết thúc phải sau ngày bắt đầu.'),
     'cfg-time': () => {
       const v = Number(f('cfg-time').value);
       if (!Number.isInteger(v) || v < 60 || v > 3600) return 'Thời gian là số nguyên từ 60 đến 3600 giây.';
@@ -135,29 +150,44 @@ function renderConfig() {
     setFieldError(f(id), message);
     return !message;
   };
+  /** Ô đang báo lỗi được kiểm tra lại ngay, kể cả khi người dùng sửa ở ô liên quan. */
+  const recheckInvalid = () => Object.keys(rules).filter((id) => f(id).getAttribute('aria-invalid') === 'true').forEach(validate);
+  /** Đổi năm học thì dời ngày bắt đầu, kết thúc theo cùng số năm. VD 2026-2027 → 2027-2028: 07/09/2026 → 07/09/2027. */
+  const moveDates = () => {
+    if (rules['cfg-year']()) return;
+    const first = Number(schoolYears()[0]);
+    ['cfg-start', 'cfg-end'].forEach((id) => {
+      const [year, month, day] = f(id).value.split('-');
+      if (day && datesFollow) f(id).value = `${Number(year) + first - datesFollow}-${month}-${day}`;
+    });
+    datesFollow = first;
+    recheckInvalid();
+    updateDirty();
+  };
 
   if (!els.configForm.dataset.bound) {
     els.configForm.dataset.bound = 'true';
-    els.configForm.addEventListener('input', () => { updateTimeHint(); updateDirty(); });
+    f('cfg-year').addEventListener('change', moveDates);
+    els.configForm.addEventListener('input', () => { updateTimeHint(); updateDirty(); recheckInvalid(); });
     Object.keys(rules).forEach((id) => f(id).addEventListener('blur', () => validate(id)));
     resetBtn.addEventListener('click', fill);
     els.configForm.querySelector('#cfg-defaults').addEventListener('click', async () => {
-      const ok = await confirmDialog('Đưa thiết lập chung và 4 phân môn về giá trị mặc định của chương trình? Huy hiệu không bị ảnh hưởng.', {
+      const ok = await confirmDialog('Đưa thiết lập chung và 4 phân môn gốc về giá trị mặc định của chương trình? Phân môn thêm mới và huy hiệu không bị ảnh hưởng.', {
         title: 'Khôi phục mặc định', confirmText: 'Khôi phục', danger: true
       });
       if (!ok) return;
       try {
-        Object.assign(cfg, await update('programConfig', cfg.id, DEFAULT_DB.programConfig));
+        Object.assign(cfg, await replace('programConfig', cfg.id, DEFAULT_DB.programConfig));
+        fill();
         for (const subject of state.subjects) {
           const original = DEFAULT_DB.subjects.find((s) => s.id === subject.id);
-          if (original) Object.assign(subject, await update('subjects', subject.id, original));
+          if (original) Object.assign(subject, await replace('subjects', subject.id, original));
         }
-        fill();
-        renderSubjects();
         showToast('Đã khôi phục cấu hình mặc định.', 'success');
       } catch (error) {
         showToast(`Khôi phục thất bại: ${error.message}`, 'error');
       }
+      renderSubjects();
     });
     els.configForm.addEventListener('submit', async (event) => {
       event.preventDefault();
@@ -186,15 +216,17 @@ function renderConfig() {
 }
 
 /* =====================================================================
-   2) PHÂN MÔN S-T-E-M (sửa · vô hiệu hóa · kích hoạt)
+   2) PHÂN MÔN (thêm · sửa · vô hiệu hóa · kích hoạt)
    ===================================================================== */
 function renderSubjects() {
   if (!state.subjects.length) {
-    renderState(els.subjectsBox, 'empty', { title: 'Chưa có phân môn', message: 'Kiểm tra lại dữ liệu mẫu (db.json).' });
+    renderState(els.subjectsBox, 'empty', {
+      title: 'Chưa có phân môn', message: 'Thêm phân môn để giáo viên gắn nhiệm vụ và thử thách.',
+      actionText: 'Thêm phân môn', onAction: () => openSubjectForm(null)
+    });
     return;
   }
-  const order = (s) => 'STEM'.indexOf(s.code);
-  const subjects = state.subjects.slice().sort((a, b) => order(a) - order(b));
+  const subjects = state.subjects.slice().sort(compareSubjects);
   els.subjectsBox.innerHTML = `<div class="subject-grid">${subjects.map((s) => {
     const count = state.challenges.filter((c) => c.subjectId === s.id).length;
     const active = s.status === 'active';
@@ -239,53 +271,77 @@ async function toggleSubject(subject) {
   }
 }
 
+/** Thêm mới khi subject = null. Mã môn không đổi được sau khi tạo vì các trang khác nhận diện phân môn theo mã. */
 function openSubjectForm(subject) {
-  if (!subject) return;
+  const isEdit = Boolean(subject);
   const modal = openModal({
-    title: `Sửa phân môn ${subject.code}`,
+    title: isEdit ? `Sửa phân môn ${subject.code}` : 'Thêm phân môn mới',
     bodyHTML: `
       <form id="subject-form" novalidate>
         <div class="form-row">
           <div class="form-group">
-            <label for="sf-name">Tên phân môn *</label>
-            <input id="sf-name" class="form-control" maxlength="40" value="${escapeHTML(subject.name)}" aria-describedby="sf-name-error">
-            <div class="form-error" id="sf-name-error" aria-live="polite"></div>
+            <label for="sf-code">Mã môn *</label>
+            <input id="sf-code" class="form-control mono" maxlength="3" autocomplete="off" placeholder="VD: A" value="${escapeHTML(subject?.code || '')}" ${isEdit ? 'readonly aria-readonly="true"' : ''} aria-describedby="sf-code-hint sf-code-error">
+            <div class="form-hint" id="sf-code-hint">${isEdit ? 'Không thể đổi mã sau khi tạo.' : '1–3 chữ cái không dấu, không trùng mã đã có.'}</div>
+            <div class="form-error" id="sf-code-error" aria-live="polite"></div>
           </div>
           <div class="form-group">
-            <label for="sf-color">Màu định danh</label>
-            <input id="sf-color" type="color" class="form-control" value="${escapeHTML(subject.color)}">
-            <div class="form-hint">Màu chuẩn hợp đồng thiết kế; chỉ đổi khi cả nhóm thống nhất.</div>
+            <label for="sf-color">Màu nhận diện</label>
+            <input id="sf-color" type="color" class="form-control" value="${escapeHTML(subject?.color || '#E11D48')}" aria-describedby="sf-color-hint">
+            <div class="form-hint" id="sf-color-hint">Dùng cho nhãn, sơ đồ ở trang Khách và biểu đồ Dashboard.</div>
           </div>
         </div>
         <div class="form-group">
+          <label for="sf-name">Tên phân môn *</label>
+          <input id="sf-name" class="form-control" maxlength="40" value="${escapeHTML(subject?.name || '')}" aria-describedby="sf-name-error">
+          <div class="form-error" id="sf-name-error" aria-live="polite"></div>
+        </div>
+        <div class="form-group">
           <label for="sf-description">Mô tả *</label>
-          <textarea id="sf-description" class="form-control" maxlength="300" aria-describedby="sf-description-error">${escapeHTML(subject.description)}</textarea>
+          <textarea id="sf-description" class="form-control" maxlength="300" aria-describedby="sf-description-error">${escapeHTML(subject?.description || '')}</textarea>
           <div class="form-error" id="sf-description-error" aria-live="polite"></div>
         </div>
       </form>`,
     footerHTML: `
       <button type="button" class="btn btn-secondary" data-modal-close>Hủy</button>
-      <button type="submit" form="subject-form" class="btn btn-primary">Lưu</button>`
+      <button type="submit" form="subject-form" class="btn btn-primary">${isEdit ? 'Lưu thay đổi' : 'Thêm phân môn'}</button>`
   });
   const form = modal.box.querySelector('#subject-form');
+  const submitBtn = modal.box.querySelector('[type="submit"]');
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
+    const code = form.querySelector('#sf-code');
     const name = form.querySelector('#sf-name');
     const desc = form.querySelector('#sf-description');
-    setFieldError(name, name.value.trim().length < 2 ? 'Tên tối thiểu 2 ký tự.' : '');
+    const codeValue = code.value.trim().toUpperCase();
+    const nameValue = name.value.trim();
+    const others = state.subjects.filter((s) => s.id !== subject?.id);
+
+    let codeError = '';
+    if (!isEdit && !/^[A-Z]{1,3}$/.test(codeValue)) codeError = 'Mã gồm 1–3 chữ cái không dấu (A–Z).';
+    else if (!isEdit && others.some((s) => s.code === codeValue)) codeError = `Mã ${codeValue} đã được dùng.`;
+    let nameError = '';
+    if (nameValue.length < 2) nameError = 'Tên tối thiểu 2 ký tự.';
+    else if (others.some((s) => s.name.toLowerCase() === nameValue.toLowerCase())) nameError = 'Tên phân môn đã tồn tại.';
+    setFieldError(code, codeError);
+    setFieldError(name, nameError);
     setFieldError(desc, desc.value.trim().length < 10 ? 'Mô tả tối thiểu 10 ký tự.' : '');
-    if (form.querySelector('[aria-invalid="true"]')) return;
+    const invalid = form.querySelector('[aria-invalid="true"]');
+    if (invalid) {
+      invalid.focus();
+      return;
+    }
+
+    const payload = { name: nameValue, color: form.querySelector('#sf-color').value.toUpperCase(), description: desc.value.trim() };
+    submitBtn.disabled = true; // chặn bấm đúp tạo hai bản ghi
     try {
-      const saved = await update('subjects', subject.id, {
-        name: name.value.trim(),
-        description: desc.value.trim(),
-        color: form.querySelector('#sf-color').value.toUpperCase()
-      });
-      Object.assign(subject, saved);
+      if (isEdit) Object.assign(subject, await update('subjects', subject.id, payload));
+      else state.subjects.push(await create('subjects', { code: codeValue, ...payload, status: 'active' }));
       modal.close();
-      showToast('Đã cập nhật phân môn.', 'success');
+      showToast(isEdit ? 'Đã cập nhật phân môn.' : `Đã thêm phân môn ${nameValue}.`, 'success');
       renderSubjects();
     } catch (error) {
+      submitBtn.disabled = false;
       showToast(`Lưu thất bại: ${error.message}`, 'error');
     }
   });
@@ -406,6 +462,7 @@ function openBadgeForm(badge) {
       <button type="submit" form="badge-form" class="btn btn-primary">${isEdit ? 'Lưu thay đổi' : 'Tạo huy hiệu'}</button>`
   });
   const form = modal.box.querySelector('#badge-form');
+  const submitBtn = modal.box.querySelector('[type="submit"]');
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     const name = form.querySelector('#bf-name');
@@ -430,6 +487,7 @@ function openBadgeForm(badge) {
       pointsRequired: pointsValue,
       icon: form.querySelector('input[name="bf-icon"]:checked')?.value || 'star'
     };
+    submitBtn.disabled = true; // chặn bấm đúp tạo hai bản ghi
     try {
       if (isEdit) {
         Object.assign(badge, await update('badges', badge.id, payload));
@@ -442,6 +500,7 @@ function openBadgeForm(badge) {
       modal.close();
       renderBadges();
     } catch (error) {
+      submitBtn.disabled = false;
       showToast(`Lưu thất bại: ${error.message}`, 'error');
     }
   });

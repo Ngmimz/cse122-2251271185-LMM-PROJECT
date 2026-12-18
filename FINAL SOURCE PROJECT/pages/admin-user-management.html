@@ -6,7 +6,7 @@
   <meta name="description" content="Quản lý tài khoản và quyền truy cập trên hệ thống StemQuest.">
   <title>Quản lý người dùng · StemQuest</title>
   <link rel="icon" type="image/svg+xml" href="../assets/icons/favicon.svg">
-  <script>document.documentElement.setAttribute('data-theme', localStorage.getItem('stemquest_theme') === 'dark' ? 'dark' : 'light');</script>
+  <script>document.documentElement.setAttribute('data-theme', localStorage.getItem('stemquest_theme') === 'dark' ? 'dark' : 'light'); document.documentElement.setAttribute('data-font-size', localStorage.getItem('stemquest_font_size') || 'medium');</script>
   <link rel="stylesheet" href="../css/style.css">
   <link rel="stylesheet" href="../css/pages/admin.css">
   <link rel="stylesheet" href="../css/responsive.css">
@@ -33,7 +33,7 @@
       <section class="card" aria-label="Danh sách người dùng">
         <div class="toolbar" role="search">
           <label class="sr-only" for="user-search">Tìm người dùng</label>
-          <input type="search" id="user-search" class="form-control search" placeholder="Tìm theo tên, email hoặc username" autocomplete="off">
+          <input type="search" id="user-search" class="form-control search" placeholder="Tìm theo tên, email, username hoặc lớp" autocomplete="off">
           <label class="sr-only" for="filter-role">Lọc vai trò</label>
           <select id="filter-role" class="form-control" autocomplete="off">
             <option value="">Mọi vai trò</option>

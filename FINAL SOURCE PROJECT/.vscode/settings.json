@@ -1,0 +1,10 @@
+{
+  "liveServer.settings.ignoreFiles": [
+    ".vscode/**",
+    "node_modules/**",
+    "**/*.scss",
+    "**/*.sass",
+    "**/*.ts",
+    "**/db.json"
+  ]
+}

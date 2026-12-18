@@ -327,6 +327,7 @@ button.sidebar-link { width: 100%; background: none; border-width: 0 0 0 2px; fo
   font-size: 0.88rem; color: var(--text-main);
 }
 .user-chip:hover { text-decoration: none; border-color: var(--border-strong); }
+.user-chip .user-name { max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* ---------- 3.2 Thẻ & ô số liệu ---------- */
 .card {

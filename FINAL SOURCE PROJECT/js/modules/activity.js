@@ -4,6 +4,12 @@
    Dùng chung cho admin-dashboard.html và profile.html
    ===================================================================== */
 
+/** Mốc thời gian dạng số; bản ghi thiếu ngày hoặc sai ngày được coi là cũ nhất. */
+export function timeOf(value) {
+  const time = new Date(value || 0).getTime();
+  return Number.isFinite(time) ? time : 0;
+}
+
 /**
  * @param {object} db { users, projects, challenges, submissions, scores, feedbacks }
  * @returns {{ userId: string, userName: string, action: string, at: string, status: string }[]} mới nhất trước
@@ -23,10 +29,10 @@ export function buildActivities({ users = [], projects = [], challenges = [], su
       userId: s.studentId, userName: nameOf(s.studentId), action: `Nộp bài “${titleOf(s.targetId)}”`, at: s.submittedAt, status: s.status
     })),
     ...scores.filter((s) => s.gradedBy).map((s) => ({
-      userId: s.gradedBy, userName: nameOf(s.gradedBy), action: `Chấm bài của ${nameOf(s.studentId)}: ${s.score} điểm`, at: s.updatedAt, status: 'completed'
+      userId: s.gradedBy, userName: nameOf(s.gradedBy), action: `Chấm bài của ${nameOf(s.studentId)}: ${s.score ?? '—'} điểm`, at: s.updatedAt, status: 'completed'
     })),
     ...feedbacks.map((f) => ({
       userId: '', userName: f.authorName, action: `Góp ý “${f.topicTitle}”`, at: f.createdAt, status: f.status
     }))
-  ].sort((a, b) => new Date(b.at) - new Date(a.at));
+  ].sort((a, b) => timeOf(b.at) - timeOf(a.at));
 }

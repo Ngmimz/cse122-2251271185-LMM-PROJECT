@@ -9,7 +9,15 @@
 :root { --role-student: #1D5BFF; --role-teacher: #C0267E; --role-admin: #A16207; --role-guest: #7C828A; }
 [data-theme="dark"] { --role-student: #5B8CFF; --role-teacher: #E35BA6; --role-admin: #C98A1B; --role-guest: #8C929A; }
 
+/* Chữ dài không có dấu cách (email, tên, chủ đề góp ý) tự xuống dòng thay vì đẩy vỡ khung.
+   Bảng trên máy tính giữ nguyên từ và cuộn ngang, trừ các ô chứa câu chữ. */
+.app-main, .modal-box, .toast { overflow-wrap: anywhere; }
+.table-wrap { overflow-wrap: normal; }
+.cell-text, .cell-desc { overflow-wrap: anywhere; }
+.cell-text { min-width: 130px; }
+
 .stack { display: grid; gap: 1rem; align-content: start; min-width: 0; }
+#settings-state:empty { display: none; }
 .nowrap { white-space: nowrap; }
 .card-title { margin: 0; font-size: 1rem; }
 
@@ -113,6 +121,7 @@
 .stack > .save-bar { margin-top: 0; }
 
 .subject-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; background: var(--border-color); border-radius: 0 0 var(--radius) var(--radius); overflow: hidden; }
+.subject-config:last-child:nth-child(odd) { grid-column: 1 / -1; } /* số phân môn lẻ: thẻ cuối phủ hết hàng */
 .subject-config { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1rem; padding: 1.1rem 1rem; background: var(--bg-surface); }
 .subject-code { display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--radius); color: #FFFFFF; font: 700 1.2rem var(--font-mono); }
 .subject-config.is-off .subject-code { opacity: 0.45; }

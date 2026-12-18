@@ -106,5 +106,5 @@
     { "id": "bdg_04", "name": "Nhà phát minh", "criteria": "Có sản phẩm dự án được giáo viên chọn trưng bày", "pointsRequired": 400, "icon": "bulb", "status": "active" },
     { "id": "bdg_05", "name": "Chiến binh tốc độ", "criteria": "Hoàn thành thử thách trong một nửa thời gian quy định", "pointsRequired": 150, "icon": "bolt", "status": "disabled" }
   ],
-  "programConfig": { "id": "cfg_01", "academicYear": "2026-2027", "startDate": "2026-09-07", "endDate": "2027-05-31", "allowChallenges": true, "allowGuestPreview": true, "defaultChallengeTime": 300, "maintenanceMode": false }
+  "programConfig": { "id": "cfg_01", "academicYear": "2026-2027", "semester": "HK1", "startDate": "2026-09-07", "endDate": "2027-05-31", "allowChallenges": true, "allowGuestPreview": true, "defaultChallengeTime": 300, "maintenanceMode": false }
 }

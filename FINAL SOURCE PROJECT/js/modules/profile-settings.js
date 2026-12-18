@@ -2,10 +2,10 @@
    StemQuest — js/modules/profile-settings.js (SV3)
    Hồ sơ cá nhân (profile.html) · Cài đặt (settings.html)
    ===================================================================== */
-import { getAll, getById, update, API_CONFIG, setApiFlags, getApiMode, resetLocalDatabase } from '../api.js';
+import { getAll, getById, update, API_CONFIG, setApiFlags, getApiMode, refreshApiMode, resetLocalDatabase } from '../api.js';
 import {
   initApp, escapeHTML, renderState, showToast, confirmDialog, statusBadge, formatDate,
-  ROLE_LABELS, initials, isValidEmail, setFieldError, setCurrentUser, getCurrentUser, logout,
+  ROLES, ROLE_LABELS, initials, isValidEmail, setFieldError, setCurrentUser, getCurrentUser, logout,
   getTheme, setTheme, getFontSize, setFontSize, isDemoBarEnabled, setDemoBarEnabled
 } from '../main.js';
 import { buildActivities } from './activity.js';
@@ -15,14 +15,20 @@ const $ = (id) => document.getElementById(id);
 /* =====================================================================
    DÙNG CHUNG CHO HAI TRANG
    ===================================================================== */
+/** Đọc bản ghi mới nhất của người đang đăng nhập. Tài khoản bị khóa hoặc không còn thì đăng xuất và trả về null. */
 async function loadAccount(sessionUser) {
-  const user = await getById('users', sessionUser.id);
-  if (user.status !== 'active') {
-    showToast('Tài khoản của bạn đã bị vô hiệu hóa hoặc lưu trữ. Vui lòng liên hệ Quản trị viên.', 'error');
-    setTimeout(logout, 1800);
-    return null;
+  let user = null;
+  try {
+    user = await getById('users', sessionUser.id);
+  } catch (error) {
+    if (error.status !== 404) throw error;
   }
-  return user;
+  if (user?.status === 'active') return user;
+  showToast(user
+    ? 'Tài khoản của bạn đã bị vô hiệu hóa hoặc lưu trữ. Vui lòng liên hệ Quản trị viên.'
+    : 'Tài khoản này không còn trong dữ liệu. Vui lòng đăng nhập lại.', 'error');
+  setTimeout(logout, 1800);
+  return null;
 }
 
 /** Trả về chuỗi lỗi, hoặc '' nếu hợp lệ. */
@@ -30,10 +36,11 @@ const nameError = (value) => (value.trim().length < 2 || value.trim().length > 6
 
 async function emailError(value, user) {
   const email = value.trim().toLowerCase();
+  const sameAs = (other) => String(other.email || '').toLowerCase() === email;
   if (!isValidEmail(email)) return 'Email chưa đúng định dạng.';
-  if (email === user.email.toLowerCase()) return '';
-  const same = await getAll('users', { email });
-  return same.some((u) => u.id !== user.id) ? 'Email đã được dùng cho tài khoản khác.' : '';
+  if (sameAs(user)) return '';
+  const users = await getAll('users');
+  return users.some((u) => u.id !== user.id && sameAs(u)) ? 'Email đã được dùng cho tài khoản khác.' : '';
 }
 
 /** Ghi thay đổi vào bảng users, phiên đăng nhập và tên hiển thị trên header. */
@@ -58,7 +65,7 @@ async function initProfile({ user: sessionUser }) {
   try {
     user = await loadAccount(sessionUser);
   } catch (error) {
-    renderState(card, 'error', { message: error.status === 404 ? 'Tài khoản không còn tồn tại.' : error.message, onAction: () => window.location.reload() });
+    renderState(card, 'error', { message: error.message, onAction: () => window.location.reload() });
     activityBox.innerHTML = '';
     return;
   }
@@ -166,8 +173,8 @@ async function renderProfileActivity(box, user) {
         <thead><tr>${isAdmin ? '<th scope="col">Người dùng</th>' : ''}<th scope="col">Hoạt động</th><th scope="col">Thời gian</th><th scope="col">Trạng thái</th></tr></thead>
         <tbody>${rows.map((a) => `
           <tr>
-            ${isAdmin ? `<td data-label="Người dùng">${escapeHTML(a.userName)}</td>` : ''}
-            <td data-label="Hoạt động">${escapeHTML(a.action)}</td>
+            ${isAdmin ? `<td data-label="Người dùng" class="cell-text">${escapeHTML(a.userName)}</td>` : ''}
+            <td data-label="Hoạt động" class="cell-text">${escapeHTML(a.action)}</td>
             <td data-label="Thời gian" class="nowrap">${formatDate(a.at, true)}</td>
             <td data-label="Trạng thái">${statusBadge(a.status)}</td>
           </tr>`).join('')}</tbody>
@@ -196,18 +203,24 @@ async function initSettings({ user: sessionUser }) {
   bindPasswordToggles();
   bindDemoTools();
   renderSession(sessionUser);
+  loadSettings(sessionUser);
+}
 
-  let user;
+/** Form cài đặt bị ẩn và form mật khẩu bị khóa trong HTML, chỉ mở sau khi đọc được tài khoản. */
+async function loadSettings(sessionUser) {
+  const box = $('settings-state');
+  const form = $('settings-form');
+  renderState(box, 'loading', { title: 'Đang tải tài khoản…' });
   try {
-    user = await loadAccount(sessionUser);
+    const user = await loadAccount(sessionUser);
+    if (!user) return;
+    box.innerHTML = '';
+    form.classList.remove('hidden');
+    bindSettingsForm(form, user);
+    bindPasswordForm($('password-form'), user);
   } catch (error) {
-    showToast(`Không tải được tài khoản: ${error.message}`, 'error');
-    $('set-status').textContent = 'Không tải được tài khoản. Tải lại trang để thử lại.';
-    return;
+    renderState(box, 'error', { title: 'Không tải được tài khoản', message: error.message, onAction: () => loadSettings(sessionUser) });
   }
-  if (!user) return;
-  bindSettingsForm($('settings-form'), user);
-  bindPasswordForm($('password-form'), user);
 }
 
 function bindSettingsForm(form, user) {
@@ -312,12 +325,14 @@ function bindPasswordForm(form, user) {
     meter.querySelector('.meter-label').textContent = next.value ? `Độ mạnh: ${strength.label}` : '';
   };
   next.addEventListener('input', showStrength);
+  [current, next, confirmInput, submitBtn].forEach((el) => { el.disabled = false; });
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     setFieldError(current, current.value ? '' : 'Vui lòng nhập mật khẩu hiện tại.');
     let nextError = '';
     if (next.value.length < 6) nextError = 'Mật khẩu mới tối thiểu 6 ký tự.';
+    else if (!next.value.trim()) nextError = 'Mật khẩu không được chỉ gồm dấu cách.'; // trang đăng nhập từ chối mật khẩu này
     else if (next.value === current.value) nextError = 'Mật khẩu mới phải khác mật khẩu hiện tại.';
     setFieldError(next, nextError);
     setFieldError(confirmInput, confirmInput.value !== next.value ? 'Mật khẩu nhập lại không khớp.' : '');
@@ -390,16 +405,7 @@ function bindDemoTools() {
     modeEl.textContent = { server: 'JSON Server tại localhost:3000', local: 'LocalStorage (JSON Server không phản hồi)' }[getApiMode()] || 'Chưa xác định';
   };
   const recheck = async () => {
-    sessionStorage.removeItem('stemquest_api_mode');
-    const flags = { ...API_CONFIG };
-    setApiFlags({ forceError: false, forceEmpty: false, delayMs: 0 });
-    try {
-      await getAll('programConfig');
-    } catch {
-      /* chế độ vẫn được ghi nhận dù gọi lỗi */
-    } finally {
-      setApiFlags(flags);
-    }
+    await refreshApiMode();
     showMode();
   };
   if (getApiMode() === 'unknown') recheck(); else showMode();
@@ -435,7 +441,8 @@ function bindDemoTools() {
    KHỞI CHẠY (đặt cuối tệp để mọi hằng số đã được khai báo)
    ===================================================================== */
 const page = document.body.dataset.page;
-const allowedRoles = ['student', 'teacher', 'admin'];
+// Chưa đăng nhập thì chuyển sang trang đăng nhập; đã đăng nhập thì vai trò nào cũng có hồ sơ, kể cả tài khoản Khách
+const allowedRoles = getCurrentUser() ? ROLES : ROLES.filter((role) => role !== 'guest');
 
 if (page === 'profile') {
   const ctx = initApp({ allowedRoles, pageTitle: 'Hồ sơ cá nhân', activeNav: 'profile' });
