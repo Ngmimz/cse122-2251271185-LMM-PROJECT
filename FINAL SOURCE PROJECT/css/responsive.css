@@ -305,7 +305,16 @@
   body[data-page="register"] .form-control,
   body[data-page="forgot-password"] .form-control,
   body[data-page="notifications"] .form-control,
-  body[data-page^="teacher-"] .form-control { font-size: 16px; }
+  body[data-page^="teacher-"] .form-control { font-size: 16px; min-height: 44px; }
+
+  body[data-page="register"] .btn:not(.btn-sm),
+  body[data-page="forgot-password"] .btn:not(.btn-sm),
+  body[data-page="notifications"] .btn:not(.btn-sm),
+  body[data-page^="teacher-"] .btn:not(.btn-sm) { min-height: 40px; }
+
+  .tc-subject-check { min-height: 40px; }
+  .tc-subject-check input[type="checkbox"] { width: 22px; height: 22px; }
+  .tc-task-toggle { min-height: 36px; padding: 4px 10px; }
 }
 
 /* ---------- SV2 · Mobile nhỏ ---------- */

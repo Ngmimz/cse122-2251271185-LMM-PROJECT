@@ -58,6 +58,7 @@
                 <div class="form-group">
                   <label for="proj-due">Hạn nộp dự án</label>
                   <input type="date" id="proj-due" class="form-control">
+                  <span class="form-error" id="err-proj-due"></span>
                 </div>
               </div>
 
@@ -67,8 +68,8 @@
                 <span class="form-error" id="err-proj-desc"></span>
               </div>
 
-              <div class="form-group">
-                <span class="form-label">Lĩnh vực S-T-E-M tích hợp <span aria-hidden="true">*</span></span>
+              <fieldset class="tc-fieldset">
+                <legend class="form-label">Lĩnh vực S-T-E-M tích hợp <span aria-hidden="true">*</span></legend>
                 <div class="tc-subject-checks" id="proj-subjects">
                   <label class="tc-subject-check"><input type="checkbox" name="projSubject" value="sub_s" checked><span class="subject-tag" data-code="S">S · Khoa học</span></label>
                   <label class="tc-subject-check"><input type="checkbox" name="projSubject" value="sub_t" checked><span class="subject-tag" data-code="T">T · Công nghệ</span></label>
@@ -76,7 +77,7 @@
                   <label class="tc-subject-check"><input type="checkbox" name="projSubject" value="sub_m"><span class="subject-tag" data-code="M">M · Toán học</span></label>
                 </div>
                 <span class="form-error" id="err-proj-subjects"></span>
-              </div>
+              </fieldset>
 
               <div class="form-group">
                 <label for="proj-status">Trạng thái phát hành</label>
@@ -87,14 +88,15 @@
                 </select>
               </div>
 
-              <div class="form-group">
+              <fieldset class="tc-fieldset">
+                <legend class="sr-only">Danh sách nhiệm vụ con S-T-E-M</legend>
                 <div class="flex-between mb-1">
                   <span class="form-label">Danh sách nhiệm vụ con (Tasks S-T-E-M)</span>
                   <button type="button" class="btn btn-secondary btn-sm" id="add-task-row-btn">+ Thêm nhiệm vụ</button>
                 </div>
                 <div class="tc-task-builder-list" id="task-builder-list"></div>
                 <span class="form-hint">Mỗi nhiệm vụ gắn liền với một môn S/T/E/M, giai đoạn và học sinh phụ trách.</span>
-              </div>
+              </fieldset>
 
               <div class="form-actions">
                 <button type="button" class="btn btn-ghost hidden" id="cancel-edit-btn">Hủy sửa</button>

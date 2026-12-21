@@ -31,6 +31,7 @@ if (session) {
     statusInput: document.getElementById('proj-status'),
     subjectsBox: document.getElementById('proj-subjects'),
     errTitle: document.getElementById('err-proj-title'),
+    errDue: document.getElementById('err-proj-due'),
     errDesc: document.getElementById('err-proj-desc'),
     errSubjects: document.getElementById('err-proj-subjects'),
     taskListBox: document.getElementById('task-builder-list'),
@@ -125,8 +126,10 @@ if (session) {
       cb.checked = i < 2;
     });
     setFieldError(els.titleInput, '');
+    setFieldError(els.dueInput, '');
     setFieldError(els.descInput, '');
     els.errTitle.textContent = '';
+    if (els.errDue) els.errDue.textContent = '';
     els.errDesc.textContent = '';
     els.errSubjects.textContent = '';
 
@@ -349,21 +352,34 @@ if (session) {
   els.form.addEventListener('submit', async (event) => {
     event.preventDefault();
     setFieldError(els.titleInput, '');
+    setFieldError(els.dueInput, '');
     setFieldError(els.descInput, '');
     els.errTitle.textContent = '';
+    if (els.errDue) els.errDue.textContent = '';
     els.errDesc.textContent = '';
     els.errSubjects.textContent = '';
 
     const title = els.titleInput.value.trim();
+    const dueDate = els.dueInput.value;
     const description = els.descInput.value.trim();
     const selectedSubjects = [
       ...els.subjectsBox.querySelectorAll('input[name="projSubject"]:checked')
     ].map((el) => el.value);
 
+    const editingId = els.idInput.value;
+    const isEdit = Boolean(editingId);
+    const existingProj = isEdit ? state.projects.find((p) => p.id === editingId) : null;
+    const todayStr = new Date().toLocaleDateString('en-CA');
+
     let valid = true;
     if (title.length < 3) {
       setFieldError(els.titleInput, 'Tên dự án tối thiểu 3 ký tự.');
       els.errTitle.textContent = 'Tên dự án tối thiểu 3 ký tự.';
+      valid = false;
+    }
+    if (dueDate && (!isEdit || dueDate !== (existingProj?.dueDate || '')) && dueDate <= todayStr) {
+      setFieldError(els.dueInput, 'Hạn nộp dự án phải lớn hơn ngày hiện tại.');
+      if (els.errDue) els.errDue.textContent = 'Hạn nộp dự án phải lớn hơn ngày hiện tại.';
       valid = false;
     }
     if (description.length < 10) {
@@ -376,10 +392,6 @@ if (session) {
       valid = false;
     }
     if (!valid) return;
-
-    const editingId = els.idInput.value;
-    const isEdit = Boolean(editingId);
-    const existingProj = isEdit ? state.projects.find((p) => p.id === editingId) : null;
 
     const payload = {
       title,
