@@ -196,12 +196,47 @@
   .st-stepper {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+  .st-step {
+    min-height: 44px;
+  }
   .st-quiz-options {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .st-quiz-option {
+    min-height: 44px;
+    align-items: center;
+  }
+  .st-quiz-option input {
+    width: 20px;
+    height: 20px;
+    margin-top: 0;
   }
   .st-form-actions .btn,
   .st-flashcard-actions .btn {
     flex: 1 1 auto;
+  }
+
+  /* Chuẩn cảm ứng cho 8 trang SV1 (tránh iOS Safari tự zoom ô nhập < 16px, nút chạm >= 40px) */
+  :is(#login-form, #challenge-form, #submission-form, .st-section) .form-control {
+    font-size: 16px;
+    min-height: 44px;
+  }
+  :is(.st-hero-actions, .st-nav-list, .st-role-card, .auth-layout, .error-actions, .st-flashcard-actions, .st-form-actions, .st-timer-body, .st-hint, .st-section .card-header) .btn,
+  .auth-fill-btn {
+    min-height: 40px;
+  }
+  .st-task-check {
+    width: 24px;
+    height: 24px;
+  }
+
+  /* Bảng SV1 xếp thẻ gọn, chống tràn chữ/URL dài */
+  :is(#demo-accounts-table, #project-tasks-list, #student-submissions-table) td {
+    overflow-wrap: anywhere;
+    align-items: center;
+  }
+  :is(#demo-accounts-table, #project-tasks-list, #student-submissions-table) td > :is(.badge, .badge-pending, .badge-completed, .badge-rejected, .subject-tag) {
+    justify-self: start;
   }
 }
 
