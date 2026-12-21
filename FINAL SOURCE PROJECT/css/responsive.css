@@ -295,6 +295,12 @@
   .kv-split { grid-template-columns: minmax(0, 1fr) auto; gap: 0.6rem 1rem; }
   .kv-split dd { margin-bottom: 0; }
   body[data-page] .form-row > .form-group.mb-0:not(:last-child) { margin-bottom: 1rem; }
+
+  /* Bảng dạng thẻ: đủ chỗ thì xếp 2 cột (768px), hẹp thì 1 cột (375px) */
+  :is(#users-table, #badges-table) tbody { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); }
+  :is(#users-table, #badges-table) tbody tr:last-child { border-bottom: 1px solid var(--border-color); }
+  body[data-page] .toolbar .form-control { flex: 1 1 200px; width: auto; }
+  body[data-page] .toolbar .search { flex-basis: 100%; }
 }
 
 /* ---------- SV3 · Mobile nhỏ ---------- */
