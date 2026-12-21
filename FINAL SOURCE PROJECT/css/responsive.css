@@ -267,17 +267,53 @@
 
 /* ---------- SV2 · Tablet ---------- */
 @media (max-width: 1024px) {
-  /* SV2 viết tại đây */
+  .tc-kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tc-kpi-item:nth-child(2) { border-right: none; }
+  .tc-kpi-item:nth-child(1),
+  .tc-kpi-item:nth-child(2) { border-bottom: 1px solid var(--border-color); }
+  .tc-dashboard-grid,
+  .tc-workspace-split,
+  .tc-auth-shell { grid-template-columns: minmax(0, 1fr); }
+  .tc-task-row { grid-template-columns: 1fr 1fr; }
+  .tc-task-row input[name="taskTitle[]"] { grid-column: 1 / -1; }
+  .tc-auth-brand-panel { padding: 28px 24px; }
 }
 
 /* ---------- SV2 · Mobile ---------- */
 @media (max-width: 768px) {
-  /* SV2 viết tại đây */
+  .tc-kpi-strip,
+  .tc-stage-grid,
+  .lb-podium-grid,
+  .tc-role-selector,
+  .tc-task-row,
+  .tc-grading-cards,
+  .tc-question-options { grid-template-columns: minmax(0, 1fr); }
+  .tc-question-row-foot { align-items: stretch; flex-direction: column; }
+  .tc-kpi-item { border-right: none; border-bottom: 1px solid var(--border-color); }
+  .tc-kpi-item:last-child { border-bottom: none; }
+  .tc-search-input { min-width: 100%; }
+  .tc-filter-tabs { width: 100%; max-width: 100%; flex-wrap: wrap; }
+  .tc-filter-tab { flex: 1 1 auto; min-height: 40px; }
+  .tc-notify-item { grid-template-columns: 10px 1fr; padding: 14px; }
+  .tc-notify-time { grid-column: 2; }
+  .tc-auth-card { padding: 22px 16px; }
+  .tc-rubric-item { grid-template-columns: 1fr; gap: 6px; }
+  .tc-project-task-item { align-items: flex-start; flex-direction: column; gap: 6px; }
+  .tc-project-task-main { width: 100%; }
+  .tc-project-task-title { white-space: normal; word-break: break-word; }
+
+  body[data-page="register"] .form-control,
+  body[data-page="forgot-password"] .form-control,
+  body[data-page="notifications"] .form-control,
+  body[data-page^="teacher-"] .form-control { font-size: 16px; }
 }
 
 /* ---------- SV2 · Mobile nhỏ ---------- */
 @media (max-width: 420px) {
-  /* SV2 viết tại đây */
+  .tc-step-bar { grid-template-columns: 1fr; }
+  .tc-kpi-item { padding: 14px 16px; }
+  .tc-kpi-value { font-size: 1.5rem; }
+  .lb-podium-card { padding: 14px; }
 }
 
 

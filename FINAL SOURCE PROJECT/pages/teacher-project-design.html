@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Thiết kế dự án STEM theo giai đoạn, phân công nhiệm vụ S-T-E-M và lưu trữ mềm.">
+  <title>Thiết kế Dự án STEM · StemQuest</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/icons/favicon.svg">
+  <script>document.documentElement.setAttribute('data-theme', localStorage.getItem('stemquest_theme') === 'dark' ? 'dark' : 'light'); document.documentElement.setAttribute('data-font-size', localStorage.getItem('stemquest_font_size') || 'medium');</script>
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/pages/teacher.css">
+  <link rel="stylesheet" href="../css/responsive.css">
+  <script type="module" src="../js/modules/teacher-projects.js"></script>
+</head>
+<body data-page="teacher-project-design">
+  <div class="app-shell" id="app">
+    <header id="app-header" class="app-header"></header>
+    <aside id="app-sidebar" class="app-sidebar"></aside>
+    <main class="app-main" id="main-content">
+      <header class="page-header">
+        <div>
+          <h1>Thiết kế Dự án STEM</h1>
+          <p>Xây dựng dự án liên môn theo 3–4 giai đoạn và phân bổ nhiệm vụ S-T-E-M cho học sinh.</p>
+        </div>
+        <div class="btn-group">
+          <button type="button" class="btn btn-secondary" id="reset-project-form-btn">Làm mới biểu mẫu</button>
+        </div>
+      </header>
+
+      <section class="tc-workspace-split">
+        <article class="card" aria-labelledby="project-form-heading">
+          <div class="card-header flex-between">
+            <h2 class="mt-0 mb-0" id="project-form-heading">Tạo dự án mới</h2>
+            <span class="badge badge-pending hidden" id="editing-project-badge">Đang chỉnh sửa</span>
+          </div>
+          <div class="card-body">
+            <form id="project-form" novalidate autocomplete="off">
+              <input type="hidden" id="proj-id" value="">
+
+              <div class="form-group">
+                <label for="proj-title">Tên dự án STEM <span aria-hidden="true">*</span></label>
+                <input type="text" id="proj-title" class="form-control" placeholder="VD: Hệ thống lọc nước sinh thái 3 tầng" required>
+                <span class="form-error" id="err-proj-title"></span>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="proj-class">Lớp áp dụng</label>
+                  <select id="proj-class" class="form-control">
+                    <option value="">Tất cả lớp</option>
+                    <option value="10A1">Lớp 10A1</option>
+                    <option value="10A2">Lớp 10A2</option>
+                    <option value="11B1">Lớp 11B1</option>
+                    <option value="9A3">Lớp 9A3</option>
+                    <option value="12C1">Lớp 12C1</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="proj-due">Hạn nộp dự án</label>
+                  <input type="date" id="proj-due" class="form-control">
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="proj-desc">Mô tả mục tiêu &amp; tiêu chí nghiệm thu <span aria-hidden="true">*</span></label>
+                <textarea id="proj-desc" class="form-control" rows="3" placeholder="Nêu rõ bài toán thực tế, sản phẩm mẫu và yêu cầu đo lường..." required></textarea>
+                <span class="form-error" id="err-proj-desc"></span>
+              </div>
+
+              <div class="form-group">
+                <span class="form-label">Lĩnh vực S-T-E-M tích hợp <span aria-hidden="true">*</span></span>
+                <div class="tc-subject-checks" id="proj-subjects">
+                  <label class="tc-subject-check"><input type="checkbox" name="projSubject" value="sub_s" checked><span class="subject-tag" data-code="S">S · Khoa học</span></label>
+                  <label class="tc-subject-check"><input type="checkbox" name="projSubject" value="sub_t" checked><span class="subject-tag" data-code="T">T · Công nghệ</span></label>
+                  <label class="tc-subject-check"><input type="checkbox" name="projSubject" value="sub_e"><span class="subject-tag" data-code="E">E · Kỹ thuật</span></label>
+                  <label class="tc-subject-check"><input type="checkbox" name="projSubject" value="sub_m"><span class="subject-tag" data-code="M">M · Toán học</span></label>
+                </div>
+                <span class="form-error" id="err-proj-subjects"></span>
+              </div>
+
+              <div class="form-group">
+                <label for="proj-status">Trạng thái phát hành</label>
+                <select id="proj-status" class="form-control">
+                  <option value="active">Đang mở (active)</option>
+                  <option value="pending">Bản nháp chờ duyệt (pending)</option>
+                  <option value="completed">Đã kết thúc (completed)</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <div class="flex-between mb-1">
+                  <span class="form-label">Danh sách nhiệm vụ con (Tasks S-T-E-M)</span>
+                  <button type="button" class="btn btn-secondary btn-sm" id="add-task-row-btn">+ Thêm nhiệm vụ</button>
+                </div>
+                <div class="tc-task-builder-list" id="task-builder-list"></div>
+                <span class="form-hint">Mỗi nhiệm vụ gắn liền với một môn S/T/E/M, giai đoạn và học sinh phụ trách.</span>
+              </div>
+
+              <div class="form-actions">
+                <button type="button" class="btn btn-ghost hidden" id="cancel-edit-btn">Hủy sửa</button>
+                <button type="submit" class="btn btn-primary" id="save-project-btn">Lưu dự án &amp; nhiệm vụ</button>
+              </div>
+            </form>
+          </div>
+        </article>
+
+        <section class="tc-section-stack" aria-label="Danh sách dự án đã tạo">
+          <div class="tc-toolbar">
+            <div class="tc-filter-tabs" role="tablist" aria-label="Lọc trạng thái dự án">
+              <button type="button" class="tc-filter-tab is-active" data-status="active" role="tab" aria-selected="true">Đang mở</button>
+              <button type="button" class="tc-filter-tab" data-status="all" role="tab" aria-selected="false">Tất cả</button>
+              <button type="button" class="tc-filter-tab" data-status="archived" role="tab" aria-selected="false">Lưu trữ</button>
+            </div>
+            <label class="sr-only" for="project-search">Tìm dự án</label>
+            <input type="search" id="project-search" class="form-control tc-search-input" placeholder="Tìm theo tên dự án..." autocomplete="off">
+          </div>
+
+          <div id="projects-state"></div>
+          <div id="projects-list" class="tc-section-stack"></div>
+        </section>
+      </section>
+    </main>
+    <footer id="app-footer" class="app-footer"></footer>
+  </div>
+</body>
+</html>
