@@ -292,6 +292,9 @@
   #users-table .user-cell { white-space: normal; }
   .save-bar { position: static; }
   .segmented span { padding: 0.4rem 0.7rem; }
+  .kv-split { grid-template-columns: minmax(0, 1fr) auto; gap: 0.6rem 1rem; }
+  .kv-split dd { margin-bottom: 0; }
+  body[data-page] .form-row > .form-group.mb-0:not(:last-child) { margin-bottom: 1rem; }
 }
 
 /* ---------- SV3 · Mobile nhỏ ---------- */
