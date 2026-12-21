@@ -301,6 +301,14 @@
   :is(#users-table, #badges-table) tbody tr:last-child { border-bottom: 1px solid var(--border-color); }
   body[data-page] .toolbar .form-control { flex: 1 1 200px; width: auto; }
   body[data-page] .toolbar .search { flex-basis: 100%; }
+
+  /* Màn hình cảm ứng (chỉ các trang SV3, nhận diện qua body[data-page]):
+     ô nhập 16px để iPhone không tự phóng to trang; nút và ô chọn đủ lớn để bấm bằng ngón tay */
+  body[data-page] .form-control { font-size: 16px; }
+  body[data-page] :is(.btn, .chip, .filter-btn) { min-height: 40px; }
+  body[data-page] .demo-bar-panel .btn { min-height: 34px; }
+  body[data-page] .icon-btn-sm { width: 40px; height: 40px; }
+  body[data-page] :is(.col-check, .consent) input { width: 24px; height: 24px; }
 }
 
 /* ---------- SV3 · Mobile nhỏ ---------- */
