@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 760" width="1200" height="760">
+  <rect width="1200" height="760" fill="#F9F8F4"/>
+  <rect x="0" y="0" width="248" height="760" fill="#FFFFFF" stroke="#E5E3DC"/>
+  <rect x="12" y="212" width="224" height="36" rx="2" fill="#EEF3FF" stroke="#1D5BFF"/>
+  <text x="24" y="235" fill="#1D5BFF" font-family="sans-serif" font-size="13" font-weight="600">Chấm điểm &amp; Nhận xét (2)</text>
+  <rect x="248" y="0" width="952" height="60" fill="#FFFFFF" stroke="#E5E3DC"/>
+
+  <text x="284" y="102" fill="#1D5BFF" font-family="monospace" font-size="11">WIREFRAME 07 · SV2 · GRADING TABLE, CARD VIEW &amp; RUBRIC MODAL</text>
+  <text x="284" y="134" fill="#18191B" font-family="sans-serif" font-size="24" font-weight="700">Chấm điểm &amp; Nhận xét bài nộp</text>
+
+  <!-- Filter & Table View Toggle -->
+  <rect x="284" y="160" width="880" height="58" rx="4" fill="#FFFFFF" stroke="#E5E3DC"/>
+  <text x="304" y="194" fill="#18191B" font-family="sans-serif" font-size="11" font-weight="600">[Tất cả] [Đang chờ] [Hoàn thành] [Bị từ chối] · Search · Loại · [Bảng | Thẻ]</text>
+  <rect x="284" y="236" width="880" height="480" rx="4" fill="#FFFFFF" stroke="#E5E3DC"/>
+
+  <!-- Overlay Backdrop & Rubric Modal -->
+  <rect x="248" y="60" width="952" height="700" fill="rgba(24,25,27,0.35)"/>
+  <rect x="350" y="100" width="540" height="600" rx="4" fill="#FFFFFF" stroke="#18191B" stroke-width="2"/>
+  <text x="378" y="132" fill="#5C6066" font-family="monospace" font-size="11">SUBM_01 · 10A1</text>
+  <text x="378" y="156" fill="#18191B" font-family="sans-serif" font-size="17" font-weight="700">Phiếu chấm điểm Rubric</text>
+  <rect x="758" y="132" width="104" height="24" rx="2" fill="#FEF3C7"/>
+  <line x1="350" y1="172" x2="890" y2="172" stroke="#E5E3DC"/>
+
+  <!-- Submission Info & File Preview Box -->
+  <rect x="378" y="190" width="484" height="106" rx="2" fill="#F9F8F4" stroke="#E5E3DC"/>
+  <text x="394" y="214" fill="#18191B" font-family="sans-serif" font-size="13" font-weight="700">Trần Minh Khôi — Bộ lọc nước mini</text>
+  <rect x="394" y="256" width="240" height="26" rx="2" fill="#FFFFFF" stroke="#1D5BFF" stroke-dasharray="3 3"/>
+  <text x="406" y="273" fill="#1D5BFF" font-family="sans-serif" font-size="11">Xem tệp đính kèm (Preview Box)</text>
+
+  <!-- Rubric Fieldset -->
+  <rect x="378" y="314" width="484" height="156" rx="2" fill="none" stroke="#E5E3DC"/>
+  <text x="392" y="318" fill="#18191B" font-family="monospace" font-size="11" font-weight="700">TIÊU CHÍ RUBRIC (THANG 0–100)</text>
+  <text x="394" y="352" fill="#18191B" font-family="sans-serif" font-size="12">1. Kiến thức liên môn S–T–E–M (0–40)</text>
+  <rect x="760" y="332" width="84" height="30" rx="2" fill="#FFFFFF" stroke="#C9C5B9"/>
+  <text x="394" y="398" fill="#18191B" font-family="sans-serif" font-size="12">2. Tính sáng tạo &amp; Giải pháp (0–30)</text>
+  <rect x="760" y="378" width="84" height="30" rx="2" fill="#FFFFFF" stroke="#C9C5B9"/>
+  <text x="394" y="444" fill="#18191B" font-family="sans-serif" font-size="12">3. Tính khả thi &amp; Báo cáo (0–30)</text>
+  <rect x="760" y="424" width="84" height="30" rx="2" fill="#FFFFFF" stroke="#C9C5B9"/>
+
+  <rect x="378" y="486" width="484" height="46" rx="2" fill="#F9F8F4" stroke="#E5E3DC"/>
+  <text x="394" y="514" fill="#18191B" font-family="sans-serif" font-size="13" font-weight="600">Tổng điểm quy đổi → scores</text>
+  <text x="844" y="516" fill="#1D5BFF" font-family="monospace" font-size="18" font-weight="700" text-anchor="end">85 / 100</text>
+
+  <rect x="378" y="546" width="484" height="34" rx="2" fill="#FFFFFF" stroke="#C9C5B9"/>
+  <rect x="378" y="590" width="484" height="46" rx="2" fill="#FFFFFF" stroke="#C9C5B9"/>
+  <rect x="378" y="646" width="484" height="38" rx="2" fill="#1D5BFF"/>
+  <text x="620" y="670" fill="#FFFFFF" font-family="sans-serif" font-size="13" font-weight="600" text-anchor="middle">Lưu điểm &amp; Đồng bộ BXH</text>
+</svg>

@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Tổng quan quản lý lớp học STEM, dự án, bài chờ chấm và thứ hạng lớp dành cho Giáo viên.">
+  <title>Tổng quan Giáo viên · StemQuest</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/icons/favicon.svg">
+  <script>document.documentElement.setAttribute('data-theme', localStorage.getItem('stemquest_theme') === 'dark' ? 'dark' : 'light'); document.documentElement.setAttribute('data-font-size', localStorage.getItem('stemquest_font_size') || 'medium');</script>
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/pages/teacher.css">
+  <link rel="stylesheet" href="../css/responsive.css">
+  <script type="module" src="../js/modules/teacher-dashboard.js"></script>
+</head>
+<body data-page="teacher-dashboard">
+  <div class="app-shell" id="app">
+    <header id="app-header" class="app-header"></header>
+    <aside id="app-sidebar" class="app-sidebar"></aside>
+    <main class="app-main" id="main-content">
+      <header class="page-header">
+        <div>
+          <h1>Tổng quan Giáo viên</h1>
+          <p id="teacher-welcome">Theo dõi tiến độ dự án STEM, hàng đợi chấm điểm và xếp hạng lớp.</p>
+        </div>
+        <div class="btn-group">
+          <a class="btn btn-secondary" href="./teacher-grading.html">Chấm bài nộp</a>
+          <a class="btn btn-primary" href="./teacher-project-design.html">+ Thiết kế dự án</a>
+        </div>
+      </header>
+
+      <section class="tc-kpi-strip" id="teacher-kpi-strip" aria-label="Thống kê nhanh">
+        <div class="tc-kpi-item">
+          <div class="tc-kpi-label">Dự án đang mở</div>
+          <div class="tc-kpi-value" id="kpi-projects">0</div>
+          <div class="tc-kpi-meta" id="kpi-projects-meta">Đang tải...</div>
+        </div>
+        <div class="tc-kpi-item">
+          <div class="tc-kpi-label">Bài chờ chấm</div>
+          <div class="tc-kpi-value" id="kpi-pending">0</div>
+          <div class="tc-kpi-meta is-warn" id="kpi-pending-meta">Đang kiểm tra hàng đợi</div>
+        </div>
+        <div class="tc-kpi-item">
+          <div class="tc-kpi-label">Thử thách hoạt động</div>
+          <div class="tc-kpi-value" id="kpi-challenges">0</div>
+          <div class="tc-kpi-meta" id="kpi-challenges-meta">Đấu trường STEM</div>
+        </div>
+        <div class="tc-kpi-item">
+          <div class="tc-kpi-label">Điểm TB lớp</div>
+          <div class="tc-kpi-value" id="kpi-avg-score">0</div>
+          <div class="tc-kpi-meta is-up" id="kpi-avg-meta">Tổng hợp từ điểm đã chấm</div>
+        </div>
+      </section>
+
+      <div id="dashboard-state"></div>
+
+      <section class="tc-dashboard-grid" id="dashboard-main-grid">
+        <article class="card">
+          <div class="card-header flex-between">
+            <h2 class="mt-0 mb-0">Bài nộp mới chờ chấm</h2>
+            <a class="btn btn-ghost btn-sm" href="./teacher-grading.html">Mở trang chấm điểm</a>
+          </div>
+          <div class="card-body">
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Học sinh</th>
+                    <th>Nội dung</th>
+                    <th>Nộp lúc</th>
+                    <th>Trạng thái</th>
+                    <th class="col-actions">Thao tác</th>
+                  </tr>
+                </thead>
+                <tbody id="pending-submissions-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card-header flex-between">
+            <h2 class="mt-0 mb-0">Tiến độ &amp; Top học sinh</h2>
+            <a class="btn btn-ghost btn-sm" href="./teacher-leaderboard.html">Xem BXH</a>
+          </div>
+          <div class="card-body">
+            <div class="flex mb-2" style="gap:16px">
+              <canvas id="grading-progress-canvas" width="104" height="104" aria-label="Biểu đồ tỷ lệ chấm bài"></canvas>
+              <div>
+                <div class="text-small text-muted">Tỷ lệ hoàn tất chấm điểm</div>
+                <strong id="grading-ratio-text" class="mono">0 / 0 bài</strong>
+                <p class="text-small text-muted mt-1 mb-0" id="task-completion-text"></p>
+              </div>
+            </div>
+            <div id="top-students-list"></div>
+          </div>
+        </article>
+      </section>
+
+      <section class="card" aria-label="Dự án gần đây">
+        <div class="card-header flex-between">
+          <h2 class="mt-0 mb-0">Dự án STEM đang triển khai</h2>
+          <a class="btn btn-ghost btn-sm" href="./teacher-project-design.html">Quản lý tất cả</a>
+        </div>
+        <div class="card-body">
+          <div class="grid-3" id="recent-projects-grid"></div>
+        </div>
+      </section>
+    </main>
+    <footer id="app-footer" class="app-footer"></footer>
+  </div>
+</body>
+</html>
