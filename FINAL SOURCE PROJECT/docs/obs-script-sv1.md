@@ -52,7 +52,7 @@ Mở sẵn 3 tệp sau trong VS Code và thuyết minh theo đúng tên hàm & s
 ### 2. Vẽ biểu đồ vòng tròn tiến độ Canvas 2D (`js/modules/student-dashboard.js`)
 - **`drawProgressCanvas(metrics)` (dòng 96–199):**
   - Xử lý màn hình sắc nét Retina bằng `const dpr = Math.min(window.devicePixelRatio || 1, 2)` và `ctx.setTransform(dpr, 0, 0, dpr, 0, 0)` (dòng 103–109).
-  - Đọc trực tiếp biến màu CSS `:root` qua `readToken('--stem-s/t/e/m')` và `--primary` (dòng 119–129), đồng thời lắng nghe sự kiện `themechange` (dòng 468) để tự vẽ lại khi bật/tắt Dark Mode.
+  - Đọc trực tiếp biến màu CSS `:root` qua `readToken('--stem-s/t/e/m')` và `--primary` (dòng 119–129), đồng thời lắng nghe sự kiện `themechange` (dòng 485) để tự vẽ lại khi bật/tắt Dark Mode.
   - Vẽ vòng cung ngoài phân đoạn theo số nhiệm vụ đã hoàn thành của từng phân môn `S – T – E – M` (dòng 145–160) và vẽ con số phần trăm ở tâm bằng font `JetBrains Mono` (dòng 186–198).
 
 ### 3. Tương tác Sơ đồ SVG Liên môn & Cập nhật `tasks` (`js/modules/student-project.js`)

@@ -1,37 +1,45 @@
 # Nội dung Pull Request S3-01 (Nhiệm vụ 3 — SV1)
 
-**Thẻ công việc:** `S3-01` — Kiểm thử tích hợp End-to-End, đồng bộ nhánh cuối & chuẩn bị Video OBS giảng giải (Bước 10)  
-**Nhánh:** `feat/sv1-integration-obs` vào `dev`  
-**Title:** `docs(sv1): hoàn thiện hồ sơ PR S2-01, kịch bản quay OBS và báo cáo kiểm thử tích hợp JSON Server`
+**Thẻ công việc:** `S3-01` — Đồng bộ nhánh `dev` (tích hợp SV1 + SV3), Kiểm chứng Responsive `375px`/`768px`, Test liên thông SV1 ↔ SV3 & Chốt hồ sơ Video OBS (Bước 10)  
+**Nhánh:** `feat/sv1-responsive-integration` vào `dev`  
+**Title:** `feat(sv1): chuẩn hóa responsive cảm ứng 375px/768px, kiểm thử liên thông SV1-SV3 và chốt kịch bản OBS`
 
 ## 1. Phạm vi bàn giao Nhiệm vụ 3 (SV1)
 
-- Bổ sung hồ sơ PR còn thiếu của Nhiệm vụ 2: `docs/pr-s2-01-sv1.md` (tổng hợp thẻ `S2-01`, bảng 6 ảnh kiểm chứng `screenshots/sv1/s2-01/`).
-- Xây dựng kịch bản chi tiết quay Video OBS 5–8 phút: `docs/obs-script-sv1.md` (gồm 4 phần chia mốc thời gian rõ ràng, chỉ đúng tên hàm & số dòng code thực tế, kèm 2 phương án Live-code chứng minh "làm lại được" và Checklist 6 điểm trước khi bấm Record).
-- Thực hiện kiểm tra tương thích với nhánh `feat/sv3-admin` (`DATA_STATES`, `loadWithState`, `replace`, `remove` trong `js/api.js` và trường `semester` mới trong `db.json`) và chạy kiểm thử tích hợp End-to-End trực tiếp với **JSON Server thật (`npx json-server@0.17.4 --watch db.json --port 3000`)**.
+- Đồng bộ đầy đủ nhánh `origin/dev` sau khi SV3 merge PR #3 (`feat/sv3-admin`) và PR #4 (`feat/sv3-responsive`), đảm bảo **0 xung đột** ở `css/responsive.css`, `docs/`, `db.json`.
+- Nâng cấp chuẩn thao tác cảm ứng trên Mobile/Tablet bên trong **`VÙNG SV1`** của `css/responsive.css`:
+  - Toàn bộ ô nhập liệu (`input`, `select`, `textarea`) trên `login.html`, `student-challenge-arena.html`, `student-submission.html` đạt `font-size: 16px` và `min-height: 44px` (ngăn iOS Safari tự phóng to màn hình).
+  - Các nút bấm (`.btn`, `.auth-fill-btn`, nút lật Flashcard, ô stepper `.st-step`, đáp án `.st-quiz-option`) đạt vùng chạm `>= 40px–44px`, checkbox nhiệm vụ `.st-task-check` đạt `24×24px`.
+  - Bảng `#demo-accounts-table`, `#project-tasks-list`, `#student-submissions-table` hiển thị dạng thẻ xếp chồng kèm `data-label` và `overflow-wrap: anywhere` ở `<= 768px`.
+- Bổ sung bộ **8 ảnh kiểm chứng Responsive `375×812` & `768×1024`** tại `screenshots/sv1/s3-01/` (đồng bộ quy ước đặt tên với `screenshots/sv3/s3-01/`).
+- Bổ sung hồ sơ PR Nhiệm vụ 2 (`docs/pr-s2-01-sv1.md`) và rà soát đối chiếu số dòng thực tế trong kịch bản quay Video OBS (`docs/obs-script-sv1.md`).
 - **Đảm bảo Zero Conflict:** Không sửa bất kỳ tệp nào của SV2 và SV3; `db.json` được khôi phục nguyên bản sạch sẽ sau khi kết thúc kiểm thử.
 
-## 2. Kết quả Kiểm thử Tích hợp End-to-End (JSON Server `localhost:3000` + LocalStorage)
+## 2. Danh mục 8 ảnh kiểm chứng Responsive (`screenshots/sv1/s3-01/`)
 
-Môi trường kiểm thử: `npx json-server@0.17.4 --watch db.json --port 3000` + HTTP Server tĩnh (`127.0.0.1`) + Chrome Headless (`1440×900`, `768×900`, `375×812`).
+Toàn bộ 8 màn hình SV1 đã được đo tự động ở cả **Light Mode & Dark Mode** tại `375×812` và `768×1024`: **0px tràn ngang (`scrollWidth <= innerWidth`)**, 0 lỗi Console, 0 lỗi 404.
 
-| # | Màn hình / Kịch bản kiểm thử | Kết quả | Chi tiết xác minh thực tế |
+| # | Tệp ảnh kiểm chứng | Màn hình & Kích thước | Tiêu chí đã xác minh |
 |---|---|---|---|
-| 1 | `index.html` | **PASS** | `#hero-matrix-canvas` vẽ sắc nét (`543×356px`), chuyển Sáng/Tối mượt, header tự đồng bộ tên `Lê Minh Khoa` & nút *Đăng xuất* sau khi đăng nhập. |
-| 2 | `pages/login.html` | **PASS** | Chặn `student03` (`disabled`: *"Tài khoản này đã bị vô hiệu hóa..."*), chặn `teacher02` (`archived`: *"Tài khoản này đã được lưu trữ..."*), nút **Điền nhanh** `student01` đăng nhập thành công qua `mode=server` và chuyển hướng sang `student-dashboard.html`. |
-| 3 | `pages/403.html` & `pages/404.html` | **PASS** | Đang đăng nhập `student01` truy cập `pages/admin-dashboard.html` → Role Guard tự động chuyển hướng sang `pages/403.html`; `pages/404.html` hiển thị mã lỗi `404` chuẩn font `JetBrains Mono`. |
-| 4 | `pages/student-dashboard.html` | **PASS** | 4 KPI khớp dữ liệu `usr_03` (`projects=3`, `tasks=2 / 4`, `challenges=2`, `score=185`), Canvas tiến độ `280×280px` sắc nét, lật Flashcard 3D bằng phím `Enter` và nút `#flip-card-btn` hoạt động đúng, nút `#next-card-btn` tăng lên `2 / 8`, hiển thị đủ 4 huy hiệu `active`. |
-| 5 | `pages/student-challenge-arena.html` | **PASS** | Đồng hồ `setInterval` đếm ngược thật (`05:00 → 04:59`), điền đủ 4 bước (`>= 10` ký tự/bước), gửi `POST /submissions` ghi trực tiếp vào `db.json` (tăng từ 9 lên 10 bản ghi), kiểm tra Trắc nghiệm nhanh hiện giải thích đúng; cơ chế `handleTimeout()` khóa `#challenge-fieldset` khi về `00:00`. |
-| 6 | `pages/student-project.html` | **PASS** | Click `#node-s` trên `#stem-interdisciplinary-svg` lọc còn 1 nhiệm vụ môn Khoa học, bấm `#svg-reset-btn` hiện đủ 4 nhiệm vụ; tick hoàn thành `tsk_02` gửi `PATCH /tasks/tsk_02` và giữ nguyên trạng thái sau khi Reload trang. |
-| 7 | `pages/student-submission.html` | **PASS** | Validation chặn nội dung `< 20` ký tự và URL sai giao thức (`ftp://...`); tạo mới `POST /submissions` tăng bản ghi lên 11; sửa/nộp lại `subm_02` gửi `PATCH /submissions/subm_02` lưu thẳng xuống `db.json`; hiển thị đủ điểm (`95`, `90`) và nhận xét từ `scores`. |
-| 8 | Thanh `● DEMO`, Console & Responsive | **PASS** | `forceEmpty` hiển thị trạng thái *"Chưa có dữ liệu học tập"*, `forceError` hiển thị cảnh báo kèm nút **Thử lại**, `delayMs` hiển thị spinner tải; **0 lỗi JS Runtime**, **0 lỗi 404 tài nguyên**, **0 tràn ngang** trên `1440px`, `768px`, `375px`. |
+| 1 | `screenshots/sv1/s3-01/1-index-375.png` | `index.html` (`375×812`) | Header tự xuống dòng gọn, Canvas Halftone co giãn chuẩn, 0 tràn ngang. |
+| 2 | `screenshots/sv1/s3-01/2-login-375.png` | `pages/login.html` (`375×812`) | Ô nhập `16px`, nút `>= 40px`, bảng tài khoản demo xếp thẻ kèm `data-label`. |
+| 3 | `screenshots/sv1/s3-01/3-dashboard-375.png` | `pages/student-dashboard.html` (`375×812`) | 4 KPI, biểu đồ vòng tròn Canvas 2D & Flashcard 3D co giãn vừa màn hình. |
+| 4 | `screenshots/sv1/s3-01/4-arena-375.png` | `pages/student-challenge-arena.html` (`375×812`) | Select & textarea `16px`, đồng hồ đếm ngược xếp dọc cân đối, nút chạm `>= 40px`. |
+| 5 | `screenshots/sv1/s3-01/5-project-svg-375.png` | `pages/student-project.html` (`375×812`) | Danh sách giai đoạn, sơ đồ SVG & bảng nhiệm vụ xếp thẻ + checkbox `24px`. |
+| 6 | `screenshots/sv1/s3-01/6-submission-375.png` | `pages/student-submission.html` (`375×812`) | Form nộp bài `16px`, bảng lịch sử nộp bài xếp thẻ có `data-label`. |
+| 7 | `screenshots/sv1/s3-01/7-dashboard-768.png` | `pages/student-dashboard.html` (`768×1024`) | Bố cục Tablet 2 cột KPI, biểu đồ Canvas & Flashcard cân đối. |
+| 8 | `screenshots/sv1/s3-01/8-arena-768.png` | `pages/student-challenge-arena.html` (`768×1024`) | Stepper 2×2, đồng hồ & khung Trắc nghiệm nhanh rõ ràng trên Tablet. |
 
-## 3. Kiểm tra tương thích với nhánh `feat/sv3-admin`
+## 3. Kết quả Kiểm thử Tích hợp chéo SV1 ↔ SV3 (`LocalStorage` & `JSON Server :3000`)
 
-- Đã đối chiếu `js/api.js` (thêm `DATA_STATES`, `toDataState`, `loadWithState`, `replace`, `remove`, `requestTimeoutMs`) và `db.json` (thêm trường `semester: "HK1"` trong `programConfig`).
-- Cả 5 module JS của SV1 chỉ sử dụng các export ổn định (`getAll`, `getById`, `create`, `update`) và đọc có kiểm tra an toàn trên `programConfig` (`allowChallenges`, `defaultChallengeTime`) → **Tương thích 100%, không phát sinh lỗi khi hợp nhất nhánh**.
+| # | Kịch bản liên thông SV1 ↔ SV3 | LocalStorage | JSON Server `:3000` | Chi tiết xác minh thực tế |
+|---|---|---|---|---|
+| 1 | **Khóa / Mở khóa tài khoản** (`admin-user-management.html` ↔ `login.html`) | **PASS** | **PASS** | `admin01` khóa `student01` (`data-action="lock"`) → đăng xuất → `student01` thử đăng nhập bị chặn với thông báo *"Tài khoản này đã bị vô hiệu hóa. Vui lòng liên hệ Quản trị viên."* → `admin01` mở khóa lại → đăng nhập bình thường. |
+| 2 | **Cấu hình chương trình** (`admin-program-config.html` ↔ `student-challenge-arena.html`) | **PASS** | **PASS** | `admin01` tắt `#cfg-challenges` (`allowChallenges = false`) và lưu → vào `student-challenge-arena.html` xác nhận nút `#start-challenge-btn` bị khóa (`disabled = true`), badge đổi *"Sân chơi tạm đóng"* và hiện trạng thái đóng sân chơi → `admin01` bật lại như cũ. |
+| 3 | **Điều hướng chéo Hồ sơ & Cài đặt** (Sidebar Học sinh → `profile.html` & `settings.html` → SV1) | **PASS** | **PASS** | `profile.html` hiển thị đúng thông tin `Lê Minh Khoa`; đổi Dark Mode (`dark`) & cỡ chữ lớn (`large`) ở `settings.html` → quay về `student-dashboard.html` đồng bộ tức thì `data-theme="dark"` & `data-font-size="large"`, 0 lỗi Console. |
+| 4 | **Tích hợp CRUD JSON Server trên 8 trang SV1** | **PASS** | **PASS** | `POST /submissions` (Arena & Submission), `PATCH /tasks/tsk_02` (Project SVG), `PATCH /submissions/subm_02` lưu bền vững vào `db.json`; Role Guard chuyển `student01` truy cập `admin-dashboard.html` về `403.html`; thanh `● DEMO` (`forceEmpty`, `forceError`) hoạt động đủ. |
 
-## 4. Liên kết Video OBS giảng giải (Điền sau khi quay xong)
+## 4. Liên kết Video OBS giảng giải (Bước 10 — Điền sau khi quay xong)
 
-- **Kịch bản chi tiết:** `docs/obs-script-sv1.md`
+- **Kịch bản chi tiết (đã đối chiếu khớp 100% số dòng code sau khi merge `dev`):** `docs/obs-script-sv1.md`
 - **Link Video OBS (Google Drive / YouTube Unlisted):** `[SV1 dán link video 5–8 phút tại đây trước khi chốt thẻ Trello]`
