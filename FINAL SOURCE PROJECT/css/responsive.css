@@ -292,6 +292,23 @@
   #users-table .user-cell { white-space: normal; }
   .save-bar { position: static; }
   .segmented span { padding: 0.4rem 0.7rem; }
+  .kv-split { grid-template-columns: minmax(0, 1fr) auto; gap: 0.6rem 1rem; }
+  .kv-split dd { margin-bottom: 0; }
+  body[data-page] .form-row > .form-group.mb-0:not(:last-child) { margin-bottom: 1rem; }
+
+  /* Bảng dạng thẻ: đủ chỗ thì xếp 2 cột (768px), hẹp thì 1 cột (375px) */
+  :is(#users-table, #badges-table) tbody { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); }
+  :is(#users-table, #badges-table) tbody tr:last-child { border-bottom: 1px solid var(--border-color); }
+  body[data-page] .toolbar .form-control { flex: 1 1 200px; width: auto; }
+  body[data-page] .toolbar .search { flex-basis: 100%; }
+
+  /* Màn hình cảm ứng (chỉ các trang SV3, nhận diện qua body[data-page]):
+     ô nhập 16px để iPhone không tự phóng to trang; nút và ô chọn đủ lớn để bấm bằng ngón tay */
+  body[data-page] .form-control { font-size: 16px; }
+  body[data-page] :is(.btn, .chip, .filter-btn) { min-height: 40px; }
+  body[data-page] .demo-bar-panel .btn { min-height: 34px; }
+  body[data-page] .icon-btn-sm { width: 40px; height: 40px; }
+  body[data-page] :is(.col-check, .consent) input { width: 24px; height: 24px; }
 }
 
 /* ---------- SV3 · Mobile nhỏ ---------- */
