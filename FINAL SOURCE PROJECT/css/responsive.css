@@ -382,7 +382,7 @@
   body[data-page] .toolbar .form-control { flex: 1 1 200px; width: auto; }
   body[data-page] .toolbar .search { flex-basis: 100%; }
 
-  /* Màn hình cảm ứng (chỉ các trang SV3, nhận diện qua body[data-page]):
+  /* Màn hình cảm ứng (mọi trang có body[data-page]: trang SV3, và nút nhỏ ở trang SV2 cũng cao 40px):
      ô nhập 16px để iPhone không tự phóng to trang; nút và ô chọn đủ lớn để bấm bằng ngón tay */
   body[data-page] .form-control { font-size: 16px; }
   body[data-page] :is(.btn, .chip, .filter-btn) { min-height: 40px; }
