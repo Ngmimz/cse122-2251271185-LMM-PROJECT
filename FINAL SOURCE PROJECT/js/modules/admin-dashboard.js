@@ -388,7 +388,9 @@ function renderSystem() {
       <dt>Khách xem thử</dt><dd>${onOff(cfg.allowGuestPreview, 'Cho phép', 'Đang tắt')}</dd>
       <dt>Thử thách</dt><dd>${onOff(cfg.allowChallenges !== false, 'Đang mở', 'Tạm dừng')}</dd>
     </dl>`;
-  const graded = db.scores.filter((s) => s.gradedBy && Number.isFinite(Number(s.score)));
+  // Chỉ tính bài đã đạt, giống trang Chấm điểm: bài bị yêu cầu nộp lại không kéo điểm trung bình xuống
+  const passed = new Set(db.submissions.filter((s) => s.status === 'completed').map((s) => s.id));
+  const graded = db.scores.filter((s) => passed.has(s.submissionId) && Number.isFinite(Number(s.score)));
   const average = graded.length ? (graded.reduce((sum, s) => sum + Number(s.score), 0) / graded.length).toFixed(1).replace('.', ',') : '—';
   const stats = [
     ['Bài nộp chờ chấm', db.submissions.filter((s) => s.status === 'pending').length],
