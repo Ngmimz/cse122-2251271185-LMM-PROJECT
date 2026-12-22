@@ -6,11 +6,11 @@
 
 ## Đã làm
 
-- **Console sạch khi không bật JSON Server:** trước đây 22/24 trang có một dòng đỏ `ERR_CONNECTION_REFUSED`. `js/api.js` giờ dò server trong Web Worker (`js/api-probe.js`). Cách đọc và ghi dữ liệu không đổi.
+- **Console sạch khi không bật JSON Server:** trước đây 22/24 trang có một dòng đỏ `ERR_CONNECTION_REFUSED`. `js/api.js` giờ dò server trong Web Worker (`js/api-probe.js`). Các hàm của `api.js` mà trang khác đang gọi không đổi.
 - **Phân môn của dự án:** Dashboard Admin và trang Khách tính cả phân môn Giáo viên đã chọn, không chỉ phân môn của từng nhiệm vụ.
 - **Điểm trung bình** ở Dashboard Admin chỉ tính bài đã đạt, khớp với trang Chấm bài.
 - **Không mất dữ liệu khi dùng JSON Server:** chạy với `--watch`, JSON Server tự khởi động lại khi web ghi nhiều bản ghi liền nhau, dữ liệu bị rơi mà web không báo. `js/api.js` giờ xếp hàng các lần ghi và gửi lại khi mất kết nối.
-- **Firefox nhận ra JSON Server:** trước đây lần dò đầu tiên quá giờ nên Firefox luôn dùng localStorage.
+- **Firefox nhận ra JSON Server:** trước đây lần dò đầu tiên trên Windows thường quá giờ, nên Firefox bỏ qua server và dùng localStorage.
 - **Điện thoại:** thông báo không còn che nút Lưu của hộp thoại; hộp thoại dài không còn cao quá vùng nhìn thấy khi thanh công cụ Safari đang hiện (đo bằng mô phỏng).
 - **README:** thêm các tệp mới, sửa hướng dẫn về Console, `DB_VERSION` và lệnh chạy JSON Server (bỏ `--watch`).
 - **Sổ lỗi** `docs/so-loi-s3-02-sv3.md`: 17 lỗi phần SV1, 17 lỗi phần SV2, 8 lỗi phần SV3 đã sửa và 5 việc cần nhóm quyết định.
