@@ -398,6 +398,11 @@ button.sidebar-link { width: 100%; background: none; border-width: 0 0 0 2px; fo
 textarea.form-control { min-height: 110px; resize: vertical; }
 select.form-control { cursor: pointer; }
 input[type="color"].form-control { padding: 0.2rem; height: 38px; cursor: pointer; }
+/* iPhone cộng thêm khoảng đệm và viền vào bề rộng ô chọn ngày nên ô tràn khung: bỏ kiểu riêng của máy */
+@supports (-webkit-touch-callout: none) {
+  input[type="date"].form-control { -webkit-appearance: none; appearance: none; min-height: 44px; }
+  input[type="date"].form-control::-webkit-date-and-time-value { text-align: left; }
+}
 .form-error { min-height: 1em; font-size: 0.8rem; color: var(--danger); font-weight: 500; }
 .form-error:empty { min-height: 0; }
 .form-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 1rem; }
