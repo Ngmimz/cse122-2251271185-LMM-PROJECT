@@ -58,13 +58,25 @@ if (session) {
   };
 
   const buildStudentOptionsHTML = (selectedId = '') => {
+    const activeIds = new Set(state.students.map((st) => st.id));
     const opts = [
-      `<option value="">-- Chưa chỉ định cụ thể --</option>`,
+      `<option value="" ${!selectedId ? 'selected' : ''}>-- Chưa chỉ định cụ thể --</option>`,
       ...state.students.map((st) => {
         const sel = st.id === selectedId ? 'selected' : '';
         return `<option value="${escapeHTML(st.id)}" ${sel}>${escapeHTML(st.fullName)} (${escapeHTML(st.classId || 'HS')})</option>`;
       })
     ];
+    if (selectedId && !activeIds.has(selectedId)) {
+      const legacyUser = state.usersById.get(selectedId);
+      const statusNote =
+        legacyUser && legacyUser.status && legacyUser.status !== 'active'
+          ? ` · ${legacyUser.status === 'disabled' ? 'Đã khóa' : legacyUser.status}`
+          : '';
+      const label = legacyUser
+        ? `${legacyUser.fullName} (${legacyUser.classId || legacyUser.role || 'HS'}${statusNote})`
+        : selectedId;
+      opts.push(`<option value="${escapeHTML(selectedId)}" selected>${escapeHTML(label)}</option>`);
+    }
     return opts.join('');
   };
 
@@ -73,10 +85,11 @@ if (session) {
     row.className = 'tc-task-row';
     row.dataset.taskId = task.id || '';
     row.dataset.taskStatus = task.status || 'pending';
+    row.dataset.taskDueDate = task.dueDate || '';
 
     const subjectId = task.subjectId || 'sub_s';
     const phase = Number(task.phase) || 1;
-    const assignee = task.assignedTo || state.students[0]?.id || '';
+    const assignee = task.assignedTo ?? '';
 
     row.innerHTML = `
       <input type="text" name="taskTitle[]" class="form-control" placeholder="Tên nhiệm vụ S-T-E-M..." value="${escapeHTML(task.title || '')}" aria-label="Tên nhiệm vụ">
@@ -100,7 +113,10 @@ if (session) {
     row.querySelector('[data-remove-task]').addEventListener('click', () => {
       if (els.taskListBox.children.length <= 1) {
         row.querySelector('input[name="taskTitle[]"]').value = '';
+        row.querySelector('select[name="taskAssignee[]"]').value = '';
         row.dataset.taskId = '';
+        row.dataset.taskStatus = 'pending';
+        row.dataset.taskDueDate = '';
         return;
       }
       row.remove();
@@ -224,7 +240,8 @@ if (session) {
                         <span class="subject-tag" data-code="${escapeHTML(subj?.code || 'S')}">${escapeHTML(subj?.code || 'S')}</span>
                         <span class="tc-project-task-title ${isDone ? 'is-done' : ''}" title="${escapeHTML(t.title)}">
                           GĐ${Number(t.phase) || 1}: ${escapeHTML(t.title)}
-                          ${stu ? `· ${escapeHTML(stu.fullName)}` : ''}
+                          ${stu ? ` · ${escapeHTML(stu.fullName)}` : ''}
+                          ${t.dueDate ? ` · Hạn ${escapeHTML(formatDate(t.dueDate))}` : ''}
                         </span>
                       </span>
                       <button type="button" class="badge ${isDone ? 'badge-success' : 'badge-pending'} tc-task-toggle" data-toggle-task="${escapeHTML(t.id)}" title="Bấm để đổi trạng thái nhiệm vụ">
@@ -416,10 +433,11 @@ if (session) {
       .map((row) => ({
         id: row.dataset.taskId || '',
         status: row.dataset.taskStatus || 'pending',
+        dueDate: row.dataset.taskDueDate || '',
         title: row.querySelector('input[name="taskTitle[]"]').value.trim(),
         subjectId: row.querySelector('select[name="taskSubject[]"]').value,
         phase: Number(row.querySelector('select[name="taskPhase[]"]').value) || 1,
-        assignedTo: row.querySelector('select[name="taskAssignee[]"]').value
+        assignedTo: row.querySelector('select[name="taskAssignee[]"]').value || ''
       }))
       .filter((t) => t.title.length > 0);
 
@@ -450,9 +468,9 @@ if (session) {
             subjectId: row.subjectId,
             phase: row.phase,
             title: row.title,
-            assignedTo: row.assignedTo || state.students[0]?.id || '',
+            assignedTo: row.assignedTo || '',
             status: row.status || 'pending',
-            dueDate: payload.dueDate || ''
+            dueDate: row.dueDate || payload.dueDate || ''
           };
           if (row.id) {
             return update('tasks', row.id, taskData);

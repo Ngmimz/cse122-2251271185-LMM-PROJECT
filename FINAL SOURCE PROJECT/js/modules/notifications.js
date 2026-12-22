@@ -134,7 +134,11 @@ if (session) {
             ? `<span class="role-tag">Gửi tới: ${escapeHTML(targetUser.fullName)}</span>`
             : '';
 
-        const actionHref = n.actionUrl ? escapeHTML(n.actionUrl) : '';
+        const rawActionUrl = String(n.actionUrl || '').trim();
+        const isSafeHref =
+          /^(\.?\.\/|\/)?[a-zA-Z0-9_.\-/]+(\?[^#\s]*)?$/.test(rawActionUrl) ||
+          /^https?:\/\//i.test(rawActionUrl);
+        const actionHref = isSafeHref ? escapeHTML(rawActionUrl) : '';
         const actionBtn = actionHref
           ? `<a class="btn btn-secondary btn-sm" href="${actionHref}">${escapeHTML(n.actionLabel || 'Mở liên kết')}</a>`
           : '';
