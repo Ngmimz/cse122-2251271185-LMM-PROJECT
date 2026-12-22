@@ -2,13 +2,13 @@
 
 - **Bản đã thử:** nhánh `dev`, commit `3eacc61`, ngày 22/12/2026. Số dòng code bên dưới ghi theo bản này.
 - **Người thử:** SV3. Theo kế hoạch, SV3 thử luồng của SV1; phần của SV2 được thử thêm.
-- **Cách thử:** mở web trên Chrome với dữ liệu mẫu, thao tác như người dùng và theo dõi Console.
+- **Cách thử:** mở web trên Chrome với dữ liệu mẫu, thao tác như người dùng và theo dõi Console. Sau đó chạy lại trên Firefox, trên nhân Safari (WebKit) và với JSON Server thật.
 
 | Phần | Số lỗi | Tình trạng |
 |---|---|---|
 | SV1 | 17 | Chưa sửa trên `dev`, 15 lỗi đã có bản vá chạy thử đạt |
-| SV2 | 16 | Chưa sửa trên `dev`, 14 lỗi đã có bản vá chạy thử đạt |
-| SV3 | 4 | Đã sửa trên nhánh `fix/sv3-bugs` |
+| SV2 | 17 | Chưa sửa trên `dev`, 15 lỗi đã có bản vá chạy thử đạt |
+| SV3 | 8 | Đã sửa trên nhánh `fix/sv3-bugs` |
 | Cần cả nhóm quyết định | 5 | Chưa ai sửa |
 
 SV3 không sửa tệp của SV1 và SV2. "Có bản vá" nghĩa là SV3 đã sửa thử trên một bản sao riêng và chạy lại thấy đạt. Chủ trang lấy tệp `va-loi-sv1.patch` hoặc `va-loi-sv2.patch` từ SV3, xem lại rồi tự commit.
@@ -19,9 +19,9 @@ SV3 không sửa tệp của SV1 và SV2. "Có bản vá" nghĩa là SV3 đã s�
 
 | Mã | Mức | Lỗi và cách gặp lại | Vị trí | Bản vá |
 |---|---|---|---|---|
-| SV1-01 | Nặng | **Đấu trường: nộp lỗi một lần là không nộp lại được.** Bật `forceError` ở bảng DEMO, làm đủ 4 bước, bấm Nộp bài (báo lỗi). Tắt `forceError`, bấm Nộp bài lần nữa: không có gì xảy ra, đồng hồ đứng yên. | `student-arena.js:558-561`, `613-617` | Có |
-| SV1-02 | Nặng | **Bài vừa được chấm bị đưa về "Chờ chấm".** Học sinh đang mở Sửa bài, Giáo viên chấm xong bài đó ở tab khác, học sinh bấm lưu. | `student-submission.js:372-379` | Có |
-| SV1-03 | Vừa | **Học sinh tick được nhiệm vụ của bạn khác.** Đăng nhập `student01`, mở dự án "Bộ lọc nước mini", tick nhiệm vụ "Lắp ráp và thử nghiệm bộ lọc" của Phạm Thu Hà. Nhiệm vụ của dự án đã kết thúc cũng tick được. | `student-project.js:190-198` | Có |
+| SV1-01 ([#9](https://github.com/Ngmimz/cse122-2251271185-LMM-PROJECT/issues/9)) | Nặng | **Đấu trường: nộp lỗi một lần là không nộp lại được.** Làm đủ 4 bước, bật lỗi giả lập trong Console (lệnh có ở issue #9), bấm Nộp bài thì trang báo lỗi. Tắt lỗi giả lập rồi bấm Nộp bài lần nữa: không có gì xảy ra, đồng hồ đứng yên. Khi localStorage đầy cũng bị như vậy. | `student-arena.js:558-561`, `613-617` | Có |
+| SV1-02 ([#10](https://github.com/Ngmimz/cse122-2251271185-LMM-PROJECT/issues/10)) | Nặng | **Bài vừa được chấm bị đưa về "Đang chờ".** Học sinh đang mở Sửa bài, Giáo viên chấm xong bài đó ở tab khác, học sinh bấm lưu. | `student-submission.js:372-379` | Có |
+| SV1-03 ([#11](https://github.com/Ngmimz/cse122-2251271185-LMM-PROJECT/issues/11)) | Vừa | **Học sinh tick được nhiệm vụ của bạn khác.** Đăng nhập `student01`, mở dự án "Bộ lọc nước mini", tick nhiệm vụ "Lắp ráp và thử nghiệm bộ lọc" của Phạm Thu Hà. Nhiệm vụ của dự án đã kết thúc cũng tick được. | `student-project.js:190-198` | Có |
 | SV1-04 | Vừa | **Đấu trường: nút "Thử lại" hiện ra nhưng bấm không được**, cả khi hết giờ lẫn khi nộp xong. Nút nằm trong `fieldset` đang bị khóa. | `student-challenge-arena.html:105`, `student-arena.js:371,380` | Có |
 | SV1-05 | Vừa | **Đấu trường: mất bài đang làm mà không hỏi lại.** Bắt đầu thử thách, gõ câu trả lời, đổi sang thử thách khác hoặc rời trang. | `student-arena.js:513-515` | Có |
 | SV1-06 | Vừa | **Bài nộp từ Đấu trường không sửa được.** Form bắt buộc có link, trong khi bài Đấu trường không có link. | `student-submission.js:348` | Có |
@@ -45,9 +45,9 @@ SV3 không sửa tệp của SV1 và SV2. "Có bản vá" nghĩa là SV3 đã s�
 | SV2-02 | Nặng | **Bảng xếp hạng chạy mã lạ (XSS).** Đăng ký tài khoản có họ tên chứa thẻ HTML. Khi tài khoản đó có điểm, Giáo viên rê chuột lên biểu đồ là mã chạy. | `leaderboard.js:453-458` | Có |
 | SV2-03 | Nặng | **Nhiệm vụ bị giao nhầm người.** Chọn "Chưa chỉ định cụ thể" thì vẫn giao cho Lê Minh Khoa. Sửa rồi Lưu dự án "Vườn rau thủy canh tự động": nhiệm vụ của Hoàng Gia Bảo (tài khoản đang bị khóa) cũng chuyển sang Lê Minh Khoa. | `teacher-projects.js:453` | Có |
 | SV2-04 | Vừa | **Sửa thử thách làm mất "Mục tiêu" gốc.** Bấm Sửa rồi Lưu, không đổi gì: Mục tiêu bị thay bằng Mô tả. | `teacher-challenges.js:266` | Có |
-| SV2-05 | Vừa | **Phân môn mới không dùng được ở trang Giáo viên.** Phân môn Admin thêm không có trong form. Thử thách thuộc môn đó, bấm Sửa rồi Lưu thì bị chuyển sang môn S. | `teacher-challenges.js:88,261`, `teacher-projects.js:84-87` | Có |
+| SV2-05 | Vừa | **Phân môn mới không dùng được ở trang Giáo viên.** Phân môn Admin thêm không có trong form. Thử thách thuộc môn đó (thêm thẳng trong `db.json`), bấm Sửa rồi Lưu thì bị chuyển sang môn S. | `teacher-challenges.js:88,261`, `teacher-projects.js:84-87` | Có |
 | SV2-06 | Vừa | **Thao tác nhầm lên thông báo của người khác.** Chọn "Toàn hệ thống" rồi bấm "Đánh dấu tất cả đã đọc": thông báo của mọi người thành đã đọc. Giáo viên còn lưu trữ, xóa được thông báo của người khác. | `notifications.js:219`, `243-280` | Có |
-| SV2-07 | Vừa | **Học sinh đã lưu trữ vẫn nằm trong bảng xếp hạng.** | `leaderboard.js:113-129` | Có |
+| SV2-07 | Vừa | **Học sinh đã lưu trữ vẫn nằm trong bảng xếp hạng.** Admin bấm Xem ở dòng `student01` rồi bấm Lưu trữ: Lê Minh Khoa vẫn đứng đầu bảng xếp hạng. | `leaderboard.js:113-129` | Có |
 | SV2-08 | Vừa | **Nhận mật khẩu toàn dấu cách** khi đăng ký và khi đặt lại, sau đó không đăng nhập được. | `register-reset.js:82`, `260` | Có |
 | SV2-09 | Vừa | **Ô nhận xét điền sẵn "Đang chờ chấm."** ở bài `subm_05`. Bấm lưu là gửi nguyên câu đó cho học sinh. | `teacher-grading.js:75`, `155` | Có |
 | SV2-10 | Nhẹ | Thông báo dự án mới chỉ gửi tối đa 12 học sinh, trong khi có 13 em đang hoạt động. Lỗi lộ ra sau khi sửa SV2-03. | `teacher-projects.js:480` | Có |
@@ -57,6 +57,7 @@ SV3 không sửa tệp của SV1 và SV2. "Có bản vá" nghĩa là SV3 đã s�
 | SV2-14 | Nhẹ | Tệp CSV bảng xếp hạng không chặn công thức Excel (tên bắt đầu bằng dấu `=`). | `teacher-leaderboard.js:186` | Có |
 | SV2-15 | Nhẹ | Form dự án luôn có 3 giai đoạn cố định, trong khi `prj_05` và `prj_07` có 2 giai đoạn với tên khác. | `teacher-projects.js:89-93` | Chưa |
 | SV2-16 | Nhẹ | Bài chưa chấm mở ra đã có sẵn 85 điểm, dễ lưu nhầm. | `teacher-grading.js:98` | Chưa |
+| SV2-17 | Nhẹ | Các thẻ lọc ("Tất cả", "Đang mở"…) ở trang Thông báo và 4 trang Giáo viên dùng phông khác phần còn lại, vì `button` không tự nhận phông của trang. | `css/pages/teacher.css:372` | Có |
 
 ## 3. Phần SV3: đã sửa
 
@@ -66,6 +67,10 @@ SV3 không sửa tệp của SV1 và SV2. "Có bản vá" nghĩa là SV3 đã s�
 | SV3-02 | Vừa | Biểu đồ "Dự án theo lĩnh vực" của Admin và trang Khách bỏ qua phân môn Giáo viên đã chọn cho dự án, chỉ đếm theo nhiệm vụ. | Thêm `projectSubjectIds()` trong `subjects.js`, tính cả hai nguồn. |
 | SV3-03 | Nhẹ | Điểm trung bình ở Dashboard Admin là 79,4 còn trang Chấm bài là 89, vì Admin tính cả bài bị yêu cầu nộp lại. | Chỉ tính bài đã đạt, ra 89,3. |
 | SV3-04 | Nhẹ | README thiếu các tệp mới của SV2 và hướng dẫn về dòng đỏ đã cũ. | Cập nhật README. |
+| SV3-05 | Nặng | **Mất dữ liệu khi chạy JSON Server với `--watch`** (lệnh cũ trong README). Hai lần ghi sát nhau làm JSON Server tự khởi động lại: một phần bản ghi không vào `db.json`, web lặng lẽ chuyển sang localStorage trong 60 giây. Gặp khi khôi phục nhiều tài khoản một lúc hoặc khi Giáo viên tạo dự án kèm nhiệm vụ. Thử ghi dồn thì mất 45/96 bản ghi. | `api.js` xếp hàng các lần ghi, cách nhau 60 ms. Mất kết nối thì dò và gửi lại trước khi chuyển sang localStorage. README bỏ `--watch`. Thử lại: mất 0/96. |
+| SV3-06 | Vừa | **Firefox trên Windows không nhận ra JSON Server đang bật.** JSON Server chỉ mở địa chỉ `[::1]`, Firefox thử `127.0.0.1` trước nên lần dò đầu mất khoảng 2,1 giây, trong khi web chỉ chờ 0,8 giây rồi dùng localStorage. | `localhost` chậm quá 0,2 giây thì `api-probe.js` dò thẳng cả hai địa chỉ. Lần dò đầu còn tối đa khoảng 0,25 giây. |
+| SV3-07 | Vừa | **Điện thoại: thông báo che nút của hộp thoại.** Lưu thất bại thì thông báo nằm đè lên cả nút Hủy và nút Lưu trong 5 giây. | Khi đang mở hộp thoại, thông báo hiện ở mép trên màn hình. |
+| SV3-08 | Nhẹ | iPhone: khi thanh công cụ Safari đang hiện, hộp thoại dài cao hơn vùng nhìn thấy, tiêu đề và nút đóng bị cắt 11 đến 29 px (đo bằng mô phỏng). | CSS dùng `dvh`, trình duyệt cũ vẫn dùng `vh`. |
 
 ## 4. Cần cả nhóm quyết định
 
@@ -78,6 +83,9 @@ SV3 không sửa tệp của SV1 và SV2. "Có bản vá" nghĩa là SV3 đã s�
 ## 5. Kết quả sau khi sửa phần SV3
 
 - Clone mới, mở bằng Live Server: 24/24 trang không có lỗi hay cảnh báo trong Console. Ảnh ở `screenshots/sv3/s3-02/`.
-- Kịch bản Học sinh, Giáo viên, Quản trị viên chạy trọn vẹn, cả khi lưu bằng localStorage và khi có máy chủ giả lập JSON Server.
+- Kịch bản Học sinh, Giáo viên, Quản trị viên chạy trọn vẹn trên Chrome, Firefox 162 và WebKit 27.2, cả khi lưu bằng localStorage và khi chạy JSON Server 0.17.4 thật, có và không có `--watch`.
+- Firefox: mở DevTools, 24/24 trang không có dòng nào trong Console, cả khi JSON Server tắt và bật.
+- WebKit, khung iPhone 15 (dọc, ngang) và iPhone SE: 24/24 trang không tràn ngang; kịch bản ba vai trò chạy được chỉ bằng thao tác chạm.
 - Mở 24 trang bằng cả 5 vai trò (kể cả chưa đăng nhập), quét 97 đường dẫn nội bộ: không có link hỏng.
-- **Chưa thử:** Firefox, Safari, điện thoại thật và chương trình JSON Server thật.
+- **Giới hạn đã biết:** trên WebKit, mỗi tab có một dòng đỏ khi JSON Server tắt, vì trình duyệt này ghi cả lỗi mạng của Worker. Chức năng không bị ảnh hưởng.
+- **Chưa thử:** Safari thật và điện thoại thật. WebKit chạy trên Windows chỉ là nhân của Safari, chưa xem được ô chọn ngày và thanh công cụ của iPhone.
