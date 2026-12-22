@@ -137,7 +137,7 @@ export function setApiFlags(partial = {}) {
 }
 
 /* ---------- Ghi nhớ chế độ server / local ----------
-   Kết quả dò được giữ suốt phiên của tab, nhờ vậy Console không báo lỗi kết nối lặp lại.
+   Kết quả dò được giữ suốt phiên của tab, không phải dò lại ở từng trang.
    Riêng trường hợp server đang chạy thì bị tắt (lost): sau 60 giây tự dò lại. */
 function readMode() {
   // Trang đã đưa lên mạng (https) không có JSON Server: dùng thẳng localStorage
@@ -346,11 +346,26 @@ function resourcePath(resource, id) {
 let probe = null;
 
 /**
+ * Đọc thử programConfig trong Web Worker (js/api-probe.js) để server tắt thì Console vẫn sạch.
+ * Trình duyệt không chạy được Worker thì đọc thử ngay tại trang.
+ */
+function probeServer() {
+  return new Promise((resolve, reject) => {
+    const worker = new Worker(new URL('./api-probe.js', import.meta.url));
+    const done = (settle, value) => { clearTimeout(limit); worker.terminate(); settle(value); };
+    const limit = setTimeout(() => done(reject), API_CONFIG.timeoutMs * 3); // Worker im lặng thì không để trang chờ mãi
+    worker.onmessage = ({ data }) => done(resolve, data);
+    worker.onerror = (event) => { event.preventDefault(); done(reject); };
+    worker.postMessage({ url: `${API_CONFIG.baseUrl}/programConfig`, timeout: API_CONFIG.timeoutMs });
+  }).catch(() => serverRequest('programConfig', { timeout: API_CONFIG.timeoutMs }));
+}
+
+/**
  * Chưa biết server bật hay tắt: chỉ gửi MỘT yêu cầu thăm dò, các lời gọi song song cùng chờ.
  * Phải nhận đúng bản ghi cấu hình của StemQuest; cổng 3000 là ứng dụng khác thì dùng localStorage.
  */
 function detectMode() {
-  probe = probe || serverRequest('programConfig', { timeout: API_CONFIG.timeoutMs })
+  probe = probe || probeServer()
     .then((config) => writeMode(config?.academicYear ? 'server' : 'local'), () => writeMode('local'))
     .finally(() => { probe = null; });
   return probe;
