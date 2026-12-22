@@ -26,7 +26,7 @@ Không dùng Bootstrap, Tailwind, jQuery, Chart.js hay bất kỳ thư viện UI
 |---|---|---|
 | **SV1** | `js/main.js`, `modules/auth.js`, `modules/student-dashboard.js`, `modules/student-arena.js`, `modules/student-project.js`, `modules/student-submission.js` | projects (R), tasks (C/R/U), challenges (R), submissions (C/R/U), scores (R) |
 | **SV2** | `js/leaderboard.js`, `modules/teacher-dashboard.js`, `modules/teacher-projects.js`, `modules/teacher-challenges.js`, `modules/teacher-grading.js`, `modules/teacher-leaderboard.js`, `modules/register-reset.js`, `modules/notifications.js` | projects, tasks, challenges (C/R/U/D mềm), submissions (R/U), scores (C/R/U) |
-| **SV3** | `js/api.js`, `js/api-probe.js`, `modules/admin-dashboard.js`, `modules/admin-users.js`, `modules/admin-config.js`, `modules/visitor.js`, `modules/profile-settings.js`, `modules/challenge-trial.js`, tiện ích `modules/activity.js`, `modules/subjects.js` | users (C/R/U/D mềm), subjects (C/R/U/vô hiệu hóa), badges (C/R/U/D mềm), feedbacks (C/R/U), programConfig (R/U), thống kê toàn bộ |
+| **SV3** | `js/api.js`, `js/api-probe.js`, `modules/admin-dashboard.js`, `modules/admin-users.js`, `modules/admin-config.js`, `modules/visitor.js`, `modules/profile-settings.js`, `modules/challenge-trial.js`, tiện ích `modules/activity.js`, `modules/subjects.js`, `modules/form-focus.js` | users (C/R/U/D mềm), subjects (C/R/U/vô hiệu hóa), badges (C/R/U/D mềm), feedbacks (C/R/U), programConfig (R/U), thống kê toàn bộ |
 
 Tệp dùng chung (`css/style.css`, `css/responsive.css`, `db.json`, `js/seed-data.js`) chỉ sửa khi cả nhóm đã thống nhất, mỗi người tự giữ tệp `css/pages/*.css` và `js/modules/*.js` của mình để tránh xung đột Git.
 

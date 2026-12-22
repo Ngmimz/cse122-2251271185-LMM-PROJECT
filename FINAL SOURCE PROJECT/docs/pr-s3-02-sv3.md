@@ -11,9 +11,9 @@
 - **Điểm trung bình** ở Dashboard Admin chỉ tính bài đã đạt, khớp với trang Chấm bài.
 - **Không mất dữ liệu khi dùng JSON Server:** chạy với `--watch`, JSON Server tự khởi động lại khi web ghi nhiều bản ghi liền nhau, dữ liệu bị rơi mà web không báo. `js/api.js` giờ xếp hàng các lần ghi và gửi lại khi mất kết nối.
 - **Firefox nhận ra JSON Server:** trước đây lần dò đầu tiên trên Windows thường quá giờ, nên Firefox bỏ qua server và dùng localStorage.
-- **Điện thoại:** thông báo không còn che nút Lưu của hộp thoại; hộp thoại dài không còn cao quá vùng nhìn thấy khi thanh công cụ Safari đang hiện (đo bằng mô phỏng). Form Thêm người dùng nhận tên đăng nhập do bàn phím tự viết hoa, nút DEMO không còn đè lên hộp thoại, iPhone không làm mờ ô bị khóa (mới thử bằng mô phỏng).
+- **Điện thoại:** thông báo không còn che nút Lưu của hộp thoại; hộp thoại dài không còn cao quá vùng nhìn thấy khi thanh công cụ Safari đang hiện (đo bằng mô phỏng). Form Thêm người dùng nhận tên đăng nhập do bàn phím tự viết hoa, nút DEMO không còn đè lên hộp thoại, iPhone không làm mờ ô bị khóa, ô chọn ngày không tràn khung. Bấm lưu khi thiếu dữ liệu thì màn hình cuộn tới ô báo lỗi.
 - **README:** thêm các tệp mới, sửa hướng dẫn về Console, `DB_VERSION` và lệnh chạy JSON Server (bỏ `--watch`).
-- **Sổ lỗi** `docs/so-loi-s3-02-sv3.md`: 18 lỗi phần SV1, 17 lỗi phần SV2, 11 lỗi phần SV3 đã sửa và 5 việc cần nhóm quyết định.
+- **Sổ lỗi** `docs/so-loi-s3-02-sv3.md`: 18 lỗi phần SV1, 17 lỗi phần SV2, 13 lỗi phần SV3 đã sửa và 5 việc cần nhóm quyết định.
 
 PR này không sửa tệp của SV1 và SV2.
 
@@ -29,6 +29,7 @@ Có 6 lỗi nặng trong sổ lỗi:
 - Chrome và Firefox 162: 24/24 trang không có lỗi hay cảnh báo trong Console, cả khi JSON Server tắt và bật.
 - Kịch bản Học sinh, Giáo viên, Quản trị viên chạy trọn vẹn trên Chrome, Firefox và WebKit (nhân của Safari), cả khi lưu bằng localStorage và khi chạy JSON Server 0.17.4 thật, có và không có `--watch`.
 - WebKit, khung iPhone 15 và iPhone SE: 24/24 trang không tràn ngang, dùng được chỉ bằng thao tác chạm. Khung Pixel 7 trên Chrome cũng mở đủ 24 trang không lỗi.
+- iPhone thật (iOS 26, Chrome): 24/24 trang không có lỗi code, không tràn ngang. Lần chạy đầu tìm ra SV3-12 và SV3-13. Sau khi sửa, chạy lại trên iPhone đạt 24/24 trang; riêng SV3-13 chưa thử lại đúng lúc bàn phím đang mở.
 - Mở 24 trang bằng cả 5 vai trò, quét 97 đường dẫn nội bộ: không có link hỏng.
 - Các chức năng của 8 trang SV3 vẫn chạy như trước, không tràn ngang từ 320px đến 1920px.
 
@@ -46,4 +47,4 @@ Mỗi tấm ghép 6 ảnh chụp DevTools của Chrome, web chạy bằng Live S
 ## Giới hạn đã biết
 
 - Trên WebKit, mỗi tab có một dòng đỏ khi JSON Server tắt. Chức năng không bị ảnh hưởng.
-- Chưa thử trên Safari thật và điện thoại thật.
+- Chưa thử bằng ứng dụng Safari và điện thoại Android thật.

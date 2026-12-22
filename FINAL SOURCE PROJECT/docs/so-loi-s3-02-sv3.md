@@ -8,7 +8,7 @@
 |---|---|---|
 | SV1 | 18 | Chưa sửa trên `dev`. 16 lỗi có bản vá chạy thử đạt |
 | SV2 | 17 | Chưa sửa trên `dev`. SV2 đã sửa 3 lỗi nặng ở [PR #12](https://github.com/Ngmimz/cse122-2251271185-LMM-PROJECT/pull/12), 12 lỗi nữa có bản vá chạy thử đạt |
-| SV3 | 11 | Đã sửa trên nhánh `fix/sv3-bugs` |
+| SV3 | 13 | Đã sửa trên nhánh `fix/sv3-bugs` |
 | Cần cả nhóm quyết định | 5 | Chưa ai sửa |
 
 SV3 không sửa tệp của SV1 và SV2. "Có bản vá" nghĩa là SV3 đã sửa thử trên một bản sao riêng và chạy lại thấy đạt. Chủ trang lấy tệp `va-loi-sv1.patch` hoặc `va-loi-sv2.patch` từ SV3, xem lại rồi tự commit. Bản vá của SV2 chạy trên nhánh `fix/sv2-review-bugs` của PR #12.
@@ -36,7 +36,7 @@ SV3 không sửa tệp của SV1 và SV2. "Có bản vá" nghĩa là SV3 đã s�
 | SV1-15 | Nhẹ | Trang chủ: bấm Đăng xuất là thoát ngay, không hỏi lại như các trang khác. Mô tả ảnh cho trình đọc màn hình vẫn ghi "núi" dù hình đã là chữ STEM. | `auth.js:86`, `index.html:51` | Có |
 | SV1-16 | Nhẹ | Phân môn Admin thêm mới không có trong sơ đồ dự án và chú giải tiến độ của Học sinh. | `student-project.html:80-93`, `student-dashboard.js:205-217` | Chưa |
 | SV1-17 | Nhẹ | Chọn cỡ chữ Lớn: trang Học sinh, Đăng nhập, Trang chủ nháy cỡ chữ khi mở, vì đoạn script trong `<head>` chỉ đặt giao diện sáng hoặc tối. | `<head>` của `student-*.html`, `login.html`, `index.html`, `403.html`, `404.html` | Chưa |
-| SV1-18 | Nặng | **Đăng xuất rồi bấm Quay lại vẫn dùng được trang quản trị.** Đăng nhập `admin01`, mở Quản lý người dùng, đăng xuất, bấm nút Quay lại của trình duyệt: trang cũ hiện lại từ bộ nhớ và vẫn tạo được tài khoản Quản trị viên mới. Gặp trên Chrome, cả khi mở bằng Live Server. | `main.js:664-679` | Có |
+| SV1-18 | Nặng | **Đăng xuất rồi bấm Quay lại vẫn dùng được trang quản trị.** Đăng nhập `admin01`, mở Quản lý người dùng, đăng xuất, bấm nút Quay lại của trình duyệt: trang cũ hiện lại từ bộ nhớ và vẫn tạo được tài khoản Quản trị viên mới. Gặp trên Chrome máy tính, cả khi mở bằng Live Server, và trên iPhone thật. | `main.js:664-679` | Có |
 
 **SV1-18** có trong `va-loi-sv1.patch` bản ngày 23/12. Nếu đã chạy bản ngày 22/12 thì chỉ cần thêm 3 dòng này vào `initApp()` trong `js/main.js`, ngay trên dòng `if (pageTitle)`. Trang chỉ tải lại khi người đăng nhập đã đổi, nên chữ đang gõ dở không bị mất.
 
@@ -82,7 +82,9 @@ SV3 không sửa tệp của SV1 và SV2. "Có bản vá" nghĩa là SV3 đã s�
 | SV3-08 | Nhẹ | iPhone: khi thanh công cụ Safari đang hiện, hộp thoại dài cao hơn vùng nhìn thấy, tiêu đề và nút đóng bị cắt 11 đến 29 px (đo bằng mô phỏng). | CSS dùng `dvh`, trình duyệt cũ vẫn dùng `vh`. |
 | SV3-09 | Vừa | **Điện thoại: không tạo được người dùng khi bàn phím tự viết hoa chữ đầu.** Gõ `An_nguyen` ở ô Username thì bị báo sai định dạng, trong khi trang Đăng ký và Đăng nhập tự đổi về chữ thường. | Ô Username tắt tự viết hoa và tự đổi về chữ thường. |
 | SV3-10 | Nhẹ | **Điện thoại: nút DEMO đè lên hộp thoại**, che một phần ô nhập và nhận nhầm cú chạm. | Nút DEMO nằm dưới hộp thoại và menu. |
-| SV3-11 | Nhẹ | iPhone mặc định làm mờ ô bị khóa còn 40%, nên họ tên và email ở trang Hồ sơ, Cài đặt khó đọc (mới thử bằng mô phỏng). | CSS giữ nguyên độ đậm của chữ. |
+| SV3-11 | Nhẹ | iPhone mặc định làm mờ ô bị khóa còn 40%, nên họ tên và email ở trang Hồ sơ, Cài đặt khó đọc. | CSS giữ nguyên độ đậm của chữ. |
+| SV3-12 | Nhẹ | iPhone (iOS 26): ô chọn ngày rộng hơn khung 23 px ở trang Cấu hình chương trình và Thiết kế dự án, vì iOS cộng thêm khoảng đệm vào bề rộng của ô. | `style.css` bỏ kiểu riêng của iPhone cho ô chọn ngày. |
+| SV3-13 | Vừa | **iPhone: thiếu dữ liệu mà bấm lưu thì không thấy báo lỗi.** Ở form Thêm người dùng, bỏ trống Lớp học rồi bấm Tạo tài khoản: web đặt con trỏ vào ô lỗi, nhưng iPhone không kéo màn hình tới đó khi bàn phím đang mở, nên trông như nút không chạy. | Trên điện thoại, đóng bàn phím rồi cuộn ô lỗi vào giữa màn hình (`js/modules/form-focus.js`), dùng cho cả 8 chỗ kiểm tra dữ liệu ở các form của SV3. |
 
 ## 4. Cần cả nhóm quyết định
 
@@ -99,6 +101,7 @@ SV3 không sửa tệp của SV1 và SV2. "Có bản vá" nghĩa là SV3 đã s�
 - Firefox: mở DevTools, 24/24 trang không có dòng nào trong Console, cả khi JSON Server tắt và bật.
 - WebKit, khung iPhone 15 (dọc, ngang) và iPhone SE: 24/24 trang không tràn ngang; kịch bản ba vai trò chạy được chỉ bằng thao tác chạm.
 - Khung Pixel 7 (Chrome) và iPhone 15 (WebKit), ngày 23/12: mở 24 trang, gửi phản hồi, tạo người dùng, đăng nhập, mở menu và hộp thoại đều đạt. Trên Chrome còn gặp SV1-18.
+- iPhone thật (iOS 26, Chrome, cùng nhân WebKit với Safari), ngày 23/12: 24/24 trang không có lỗi code, không tràn ngang; các lỗi SV3-07, SV3-08, SV3-09 và SV3-11 không còn. Lần chạy này tìm ra SV3-12, SV3-13 và gặp lại SV1-18. Chạy lại trên bản gộp có cả hai bản vá: 24/24 trang đạt, ô chọn ngày vừa khung, đăng xuất rồi bấm Quay lại thì về trang Đăng nhập.
 - Mở 24 trang bằng cả 5 vai trò (kể cả chưa đăng nhập), quét 97 đường dẫn nội bộ: không có link hỏng.
 - **Giới hạn đã biết:** trên WebKit, mỗi tab có một dòng đỏ khi JSON Server tắt, vì trình duyệt này ghi cả lỗi mạng của Worker. Chức năng không bị ảnh hưởng.
-- **Chưa thử:** Safari thật và điện thoại thật. WebKit chạy trên Windows chỉ là nhân của Safari, chưa xem được ô chọn ngày và thanh công cụ của iPhone.
+- **Chưa thử:** SV3-13 sau khi sửa đã thử trên iPhone thật, ô báo lỗi cuộn vào giữa màn hình, nhưng lần đó bàn phím đang đóng nên chưa đúng tình huống gây lỗi. Chưa thử bằng ứng dụng Safari và điện thoại Android thật.
