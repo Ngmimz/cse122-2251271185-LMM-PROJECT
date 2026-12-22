@@ -1,0 +1,83 @@
+# Sổ lỗi kiểm thử chéo S3-02 (SV3)
+
+- **Bản đã thử:** nhánh `dev`, commit `3eacc61`, ngày 22/12/2026. Số dòng code bên dưới ghi theo bản này.
+- **Người thử:** SV3. Theo kế hoạch, SV3 thử luồng của SV1; phần của SV2 được thử thêm.
+- **Cách thử:** mở web trên Chrome với dữ liệu mẫu, thao tác như người dùng và theo dõi Console.
+
+| Phần | Số lỗi | Tình trạng |
+|---|---|---|
+| SV1 | 17 | Chưa sửa trên `dev`, 15 lỗi đã có bản vá chạy thử đạt |
+| SV2 | 16 | Chưa sửa trên `dev`, 14 lỗi đã có bản vá chạy thử đạt |
+| SV3 | 4 | Đã sửa trên nhánh `fix/sv3-bugs` |
+| Cần cả nhóm quyết định | 5 | Chưa ai sửa |
+
+SV3 không sửa tệp của SV1 và SV2. "Có bản vá" nghĩa là SV3 đã sửa thử trên một bản sao riêng và chạy lại thấy đạt. Chủ trang lấy tệp `va-loi-sv1.patch` hoặc `va-loi-sv2.patch` từ SV3, xem lại rồi tự commit.
+
+**Mức độ:** *Nặng* là mất dữ liệu, kẹt việc hoặc lỗ hổng bảo mật. *Vừa* là chạy sai nhưng vẫn đi tiếp được. *Nhẹ* là sai hiển thị hoặc ít gặp.
+
+## 1. Phần SV1: Học sinh, đăng nhập, khung trang
+
+| Mã | Mức | Lỗi và cách gặp lại | Vị trí | Bản vá |
+|---|---|---|---|---|
+| SV1-01 | Nặng | **Đấu trường: nộp lỗi một lần là không nộp lại được.** Bật `forceError` ở bảng DEMO, làm đủ 4 bước, bấm Nộp bài (báo lỗi). Tắt `forceError`, bấm Nộp bài lần nữa: không có gì xảy ra, đồng hồ đứng yên. | `student-arena.js:558-561`, `613-617` | Có |
+| SV1-02 | Nặng | **Bài vừa được chấm bị đưa về "Chờ chấm".** Học sinh đang mở Sửa bài, Giáo viên chấm xong bài đó ở tab khác, học sinh bấm lưu. | `student-submission.js:372-379` | Có |
+| SV1-03 | Vừa | **Học sinh tick được nhiệm vụ của bạn khác.** Đăng nhập `student01`, mở dự án "Bộ lọc nước mini", tick nhiệm vụ "Lắp ráp và thử nghiệm bộ lọc" của Phạm Thu Hà. Nhiệm vụ của dự án đã kết thúc cũng tick được. | `student-project.js:190-198` | Có |
+| SV1-04 | Vừa | **Đấu trường: nút "Thử lại" hiện ra nhưng bấm không được**, cả khi hết giờ lẫn khi nộp xong. Nút nằm trong `fieldset` đang bị khóa. | `student-challenge-arena.html:105`, `student-arena.js:371,380` | Có |
+| SV1-05 | Vừa | **Đấu trường: mất bài đang làm mà không hỏi lại.** Bắt đầu thử thách, gõ câu trả lời, đổi sang thử thách khác hoặc rời trang. | `student-arena.js:513-515` | Có |
+| SV1-06 | Vừa | **Bài nộp từ Đấu trường không sửa được.** Form bắt buộc có link, trong khi bài Đấu trường không có link. | `student-submission.js:348` | Có |
+| SV1-07 | Vừa | **Học sinh thấy dự án nháp.** Giáo viên lưu dự án ở trạng thái "Bản nháp chờ duyệt", dự án vẫn hiện ở trang Dự án của Học sinh. | `student-project.js:320`, `student-dashboard.js:377` | Có |
+| SV1-08 | Vừa | **Vẫn nộp được thử thách đã tắt.** Admin tắt "Bật thử thách" hoặc tắt một phân môn, trang Nộp bài vẫn cho chọn thử thách đó. | `student-submission.js:152` | Có |
+| SV1-09 | Vừa | **Khách đã đăng nhập không có nút Đăng xuất.** Đăng nhập `guest01`: menu bên thiếu Cài đặt và Đăng xuất, bấm chuông thì ra trang 403. | `main.js:421`, `449` | Có |
+| SV1-10 | Vừa | **Đăng nhập xong ra trang 403.** Chưa đăng nhập, mở link trang Admin, rồi đăng nhập bằng `student01`. | `auth.js:33-50` | Có |
+| SV1-11 | Nhẹ | Đồng hồ Đấu trường chạy chậm khi trình duyệt tạm dừng tab: 7 giây thật chỉ trừ 2 giây. | `student-arena.js:418` | Có |
+| SV1-12 | Nhẹ | Chuông có 2 chấm đỏ chồng nhau ở trang Thông báo, do hai tệp cùng thêm. | `main.js:641-643`, `notifications.js:67-72` | Có |
+| SV1-13 | Nhẹ | Bảng DEMO ghi nguồn dữ liệu "Chưa xác định" ở trang mở đầu tiên. | `main.js:546` | Có |
+| SV1-14 | Nhẹ | Huy hiệu Admin tạo với biểu tượng "Ngôi sao" hiện thành bóng đèn ở trang Học sinh. | `student-dashboard.js:75`, `300` | Có |
+| SV1-15 | Nhẹ | Trang chủ: bấm Đăng xuất là thoát ngay, không hỏi lại như các trang khác. Mô tả ảnh cho trình đọc màn hình vẫn ghi "núi" dù hình đã là chữ STEM. | `auth.js:86`, `index.html:51` | Có |
+| SV1-16 | Nhẹ | Phân môn Admin thêm mới không có trong sơ đồ dự án và chú giải tiến độ của Học sinh. | `student-project.html:80-93`, `student-dashboard.js:205-217` | Chưa |
+| SV1-17 | Nhẹ | Chọn cỡ chữ Lớn: trang Học sinh, Đăng nhập, Trang chủ nháy cỡ chữ khi mở, vì đoạn script trong `<head>` chỉ đặt giao diện sáng hoặc tối. | `<head>` của `student-*.html`, `login.html`, `index.html`, `403.html`, `404.html` | Chưa |
+
+## 2. Phần SV2: Giáo viên, bảng xếp hạng, đăng ký, thông báo
+
+| Mã | Mức | Lỗi và cách gặp lại | Vị trí | Bản vá |
+|---|---|---|---|---|
+| SV2-01 | Nặng | **Sửa dự án làm mất hạn của mọi nhiệm vụ.** Mở "Bộ lọc nước mini", bấm Sửa rồi Lưu, không đổi gì: cả 4 hạn nhiệm vụ thành trống. | `teacher-projects.js:455` | Có |
+| SV2-02 | Nặng | **Bảng xếp hạng chạy mã lạ (XSS).** Đăng ký tài khoản có họ tên chứa thẻ HTML. Khi tài khoản đó có điểm, Giáo viên rê chuột lên biểu đồ là mã chạy. | `leaderboard.js:453-458` | Có |
+| SV2-03 | Nặng | **Nhiệm vụ bị giao nhầm người.** Chọn "Chưa chỉ định cụ thể" thì vẫn giao cho Lê Minh Khoa. Sửa rồi Lưu dự án "Vườn rau thủy canh tự động": nhiệm vụ của Hoàng Gia Bảo (tài khoản đang bị khóa) cũng chuyển sang Lê Minh Khoa. | `teacher-projects.js:453` | Có |
+| SV2-04 | Vừa | **Sửa thử thách làm mất "Mục tiêu" gốc.** Bấm Sửa rồi Lưu, không đổi gì: Mục tiêu bị thay bằng Mô tả. | `teacher-challenges.js:266` | Có |
+| SV2-05 | Vừa | **Phân môn mới không dùng được ở trang Giáo viên.** Phân môn Admin thêm không có trong form. Thử thách thuộc môn đó, bấm Sửa rồi Lưu thì bị chuyển sang môn S. | `teacher-challenges.js:88,261`, `teacher-projects.js:84-87` | Có |
+| SV2-06 | Vừa | **Thao tác nhầm lên thông báo của người khác.** Chọn "Toàn hệ thống" rồi bấm "Đánh dấu tất cả đã đọc": thông báo của mọi người thành đã đọc. Giáo viên còn lưu trữ, xóa được thông báo của người khác. | `notifications.js:219`, `243-280` | Có |
+| SV2-07 | Vừa | **Học sinh đã lưu trữ vẫn nằm trong bảng xếp hạng.** | `leaderboard.js:113-129` | Có |
+| SV2-08 | Vừa | **Nhận mật khẩu toàn dấu cách** khi đăng ký và khi đặt lại, sau đó không đăng nhập được. | `register-reset.js:82`, `260` | Có |
+| SV2-09 | Vừa | **Ô nhận xét điền sẵn "Đang chờ chấm."** ở bài `subm_05`. Bấm lưu là gửi nguyên câu đó cho học sinh. | `teacher-grading.js:75`, `155` | Có |
+| SV2-10 | Nhẹ | Thông báo dự án mới chỉ gửi tối đa 12 học sinh, trong khi có 13 em đang hoạt động. Lỗi lộ ra sau khi sửa SV2-03. | `teacher-projects.js:480` | Có |
+| SV2-11 | Nhẹ | Nhiệm vụ "Đang làm": bấm Xong rồi bấm lại thì thành "Đang chờ", dù màn hình báo "về đang làm". | `teacher-projects.js:518` | Có |
+| SV2-12 | Nhẹ | Chân thẻ dự án ghi "Cập nhật" nhưng hiện ngày tạo. | `teacher-projects.js:268` | Có |
+| SV2-13 | Nhẹ | Quên mật khẩu: nút "Dùng email GV demo" điền email không có trong dữ liệu. | `register-reset.js:173`, `forgot-password.html:33` | Có |
+| SV2-14 | Nhẹ | Tệp CSV bảng xếp hạng không chặn công thức Excel (tên bắt đầu bằng dấu `=`). | `teacher-leaderboard.js:186` | Có |
+| SV2-15 | Nhẹ | Form dự án luôn có 3 giai đoạn cố định, trong khi `prj_05` và `prj_07` có 2 giai đoạn với tên khác. | `teacher-projects.js:89-93` | Chưa |
+| SV2-16 | Nhẹ | Bài chưa chấm mở ra đã có sẵn 85 điểm, dễ lưu nhầm. | `teacher-grading.js:98` | Chưa |
+
+## 3. Phần SV3: đã sửa
+
+| Mã | Mức | Lỗi | Cách sửa |
+|---|---|---|---|
+| SV3-01 | Vừa | Không bật JSON Server thì 22/24 trang có một dòng đỏ `ERR_CONNECTION_REFUSED` ở lần mở đầu tiên trong tab. | `api.js` dò server trong Web Worker (`js/api-probe.js`), Console không còn dòng đỏ. Trình duyệt không chạy được Worker thì dò như cũ. |
+| SV3-02 | Vừa | Biểu đồ "Dự án theo lĩnh vực" của Admin và trang Khách bỏ qua phân môn Giáo viên đã chọn cho dự án, chỉ đếm theo nhiệm vụ. | Thêm `projectSubjectIds()` trong `subjects.js`, tính cả hai nguồn. |
+| SV3-03 | Nhẹ | Điểm trung bình ở Dashboard Admin là 79,4 còn trang Chấm bài là 89, vì Admin tính cả bài bị yêu cầu nộp lại. | Chỉ tính bài đã đạt, ra 89,3. |
+| SV3-04 | Nhẹ | README thiếu các tệp mới của SV2 và hướng dẫn về dòng đỏ đã cũ. | Cập nhật README. |
+
+## 4. Cần cả nhóm quyết định
+
+1. **Điểm của bài phải nộp lại:** `subm_04` bị yêu cầu nộp lại nhưng `scr_03` trong `db.json` vẫn cộng 40 điểm, nên Phạm Thu Hà có 128 điểm thay vì 88. Trang Chấm bài ghi bài loại này được 0 điểm xếp hạng. `db.json` là tệp dùng chung nên chưa ai tự sửa.
+2. **Thang điểm thử thách:** mỗi thử thách có điểm tối đa riêng (80 đến 150 trong dữ liệu mẫu), nhưng trang Chấm bài luôn chấm trên 100.
+3. **Đăng ký Giáo viên:** ai cũng tự đăng ký được tài khoản Giáo viên và vào chấm bài ngay, không cần duyệt.
+4. **Tên đăng nhập:** trang Đăng ký nhận 3–24 ký tự, có cả dấu chấm và gạch ngang. Trang Admin chỉ nhận 4–20 ký tự, không có hai dấu này.
+5. **Thông báo bài nộp mới:** Học sinh nộp bài thì Giáo viên chưa nhận được thông báo.
+
+## 5. Kết quả sau khi sửa phần SV3
+
+- Clone mới, mở bằng Live Server: 24/24 trang không có lỗi hay cảnh báo trong Console. Ảnh ở `screenshots/sv3/s3-02/`.
+- Kịch bản Học sinh, Giáo viên, Quản trị viên chạy trọn vẹn, cả khi lưu bằng localStorage và khi có máy chủ giả lập JSON Server.
+- Mở 24 trang bằng cả 5 vai trò (kể cả chưa đăng nhập), quét 97 đường dẫn nội bộ: không có link hỏng.
+- **Chưa thử:** Firefox, Safari, điện thoại thật và chương trình JSON Server thật.
