@@ -10,6 +10,7 @@ import {
 } from '../main.js';
 import { STEM, compareSubjects, colorVar, applySubjectColors, shortName, projectSubjectIds } from './subjects.js';
 import { startTrial } from './challenge-trial.js';
+import { showInvalid } from './form-focus.js';
 
 /* Ví dụ minh họa mối liên kết giữa các phân môn (dùng cho sơ đồ SVG) */
 const LINKS = {
@@ -383,7 +384,7 @@ async function initTopicFeedback({ user }) {
     const invalid = Object.keys(rules).filter((name) => !validate(name));
     if (invalid.length) {
       const first = fields[invalid[0]];
-      (first.querySelector('input') || first).focus();
+      showInvalid(first.querySelector('input') || first);
       return;
     }
     submitBtn.disabled = true;

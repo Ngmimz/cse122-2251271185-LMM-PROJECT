@@ -9,7 +9,7 @@ import {
   statusBadge, formatDate, ROLE_LABELS, isValidEmail, setFieldError, debounce,
   initials, getCurrentUser, setCurrentUser, STATUS_LABELS, ICONS
 } from '../main.js';
-
+import { showInvalid } from './form-focus.js';
 const ctx = initApp({ allowedRoles: ['admin'], pageTitle: 'Quản lý người dùng', activeNav: 'admin-user-management' });
 
 const PAGE_SIZE = 8;
@@ -476,7 +476,7 @@ function openUserForm(user) {
     const valid = Object.keys(rules).map(validate).every(Boolean);
     if (!valid) {
       const firstInvalid = form.querySelector('[aria-invalid="true"]');
-      if (firstInvalid) firstInvalid.focus();
+      showInvalid(firstInvalid);
       return;
     }
     const nextRole = f('role').value;

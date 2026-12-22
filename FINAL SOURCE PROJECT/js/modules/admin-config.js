@@ -9,6 +9,7 @@ import {
   statusBadge, setFieldError
 } from '../main.js';
 import { compareSubjects } from './subjects.js';
+import { showInvalid } from './form-focus.js';
 
 const ctx = initApp({ allowedRoles: ['admin'], pageTitle: 'Cấu hình chương trình', activeNav: 'admin-program-config' });
 
@@ -192,7 +193,7 @@ function renderConfig() {
     els.configForm.addEventListener('submit', async (event) => {
       event.preventDefault();
       if (!Object.keys(rules).map(validate).every(Boolean)) {
-        els.configForm.querySelector('[aria-invalid="true"]').focus();
+        showInvalid(els.configForm.querySelector('[aria-invalid="true"]'));
         return;
       }
       const payload = current();
@@ -328,7 +329,7 @@ function openSubjectForm(subject) {
     setFieldError(desc, desc.value.trim().length < 10 ? 'Mô tả tối thiểu 10 ký tự.' : '');
     const invalid = form.querySelector('[aria-invalid="true"]');
     if (invalid) {
-      invalid.focus();
+      showInvalid(invalid);
       return;
     }
 
@@ -478,7 +479,7 @@ function openBadgeForm(badge) {
     setFieldError(criteria, criteria.value.trim().length < 10 ? 'Tiêu chí tối thiểu 10 ký tự.' : '');
     const invalid = form.querySelector('[aria-invalid="true"]');
     if (invalid) {
-      invalid.focus();
+      showInvalid(invalid);
       return;
     }
     const payload = {
