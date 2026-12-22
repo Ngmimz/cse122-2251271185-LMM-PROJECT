@@ -6,7 +6,7 @@
 
 | Phần | Số lỗi | Tình trạng |
 |---|---|---|
-| SV1 | 18 | Chưa sửa trên `dev`. 15 lỗi có bản vá, SV1-18 có đoạn sửa ngay dưới bảng, đều đã chạy thử đạt |
+| SV1 | 18 | Chưa sửa trên `dev`. 16 lỗi có bản vá chạy thử đạt |
 | SV2 | 17 | Chưa sửa trên `dev`. SV2 đã sửa 3 lỗi nặng ở [PR #12](https://github.com/Ngmimz/cse122-2251271185-LMM-PROJECT/pull/12), 12 lỗi nữa có bản vá chạy thử đạt |
 | SV3 | 11 | Đã sửa trên nhánh `fix/sv3-bugs` |
 | Cần cả nhóm quyết định | 5 | Chưa ai sửa |
@@ -36,9 +36,9 @@ SV3 không sửa tệp của SV1 và SV2. "Có bản vá" nghĩa là SV3 đã s�
 | SV1-15 | Nhẹ | Trang chủ: bấm Đăng xuất là thoát ngay, không hỏi lại như các trang khác. Mô tả ảnh cho trình đọc màn hình vẫn ghi "núi" dù hình đã là chữ STEM. | `auth.js:86`, `index.html:51` | Có |
 | SV1-16 | Nhẹ | Phân môn Admin thêm mới không có trong sơ đồ dự án và chú giải tiến độ của Học sinh. | `student-project.html:80-93`, `student-dashboard.js:205-217` | Chưa |
 | SV1-17 | Nhẹ | Chọn cỡ chữ Lớn: trang Học sinh, Đăng nhập, Trang chủ nháy cỡ chữ khi mở, vì đoạn script trong `<head>` chỉ đặt giao diện sáng hoặc tối. | `<head>` của `student-*.html`, `login.html`, `index.html`, `403.html`, `404.html` | Chưa |
-| SV1-18 | Nặng | **Đăng xuất rồi bấm Quay lại vẫn dùng được trang quản trị.** Đăng nhập `admin01`, mở Quản lý người dùng, đăng xuất, bấm nút Quay lại của trình duyệt: trang cũ hiện lại từ bộ nhớ và vẫn tạo được tài khoản Quản trị viên mới. Gặp trên Chrome, cả khi mở bằng Live Server. | `main.js:664-679` | Dưới bảng |
+| SV1-18 | Nặng | **Đăng xuất rồi bấm Quay lại vẫn dùng được trang quản trị.** Đăng nhập `admin01`, mở Quản lý người dùng, đăng xuất, bấm nút Quay lại của trình duyệt: trang cũ hiện lại từ bộ nhớ và vẫn tạo được tài khoản Quản trị viên mới. Gặp trên Chrome, cả khi mở bằng Live Server. | `main.js:664-679` | Có |
 
-**Cách sửa SV1-18** (chưa có trong `va-loi-sv1.patch`): chạy bản vá trước, rồi thêm 3 dòng này vào `initApp()` trong `js/main.js`, ngay trên dòng `if (pageTitle)`. Trang chỉ tải lại khi người đăng nhập đã đổi, nên chữ đang gõ dở không bị mất.
+**SV1-18** có trong `va-loi-sv1.patch` bản ngày 23/12. Nếu đã chạy bản ngày 22/12 thì chỉ cần thêm 3 dòng này vào `initApp()` trong `js/main.js`, ngay trên dòng `if (pageTitle)`. Trang chỉ tải lại khi người đăng nhập đã đổi, nên chữ đang gõ dở không bị mất.
 
 ```js
   window.addEventListener('pageshow', (event) => {

@@ -21,8 +21,7 @@ PR này không sửa tệp của SV1 và SV2.
 
 Có 6 lỗi nặng trong sổ lỗi:
 
-- **SV1-01, SV1-02:** SV3 có bản vá chạy thử đạt, gửi riêng cho SV1.
-- **SV1-18:** đăng xuất rồi bấm Quay lại vẫn dùng được trang quản trị. Đoạn sửa 3 dòng nằm trong sổ lỗi, ngay dưới bảng của SV1.
+- **SV1-01, SV1-02, SV1-18:** SV3 có bản vá chạy thử đạt, gửi riêng cho SV1. SV1-18 là lỗi mới tìm ngày 23/12: đăng xuất rồi bấm Quay lại vẫn dùng được trang quản trị. Nếu đã chạy bản vá ngày 22/12 thì chỉ cần thêm 3 dòng ghi trong sổ lỗi.
 - **SV2-01, SV2-02, SV2-03:** SV2 đã sửa ở PR #12.
 
 ## Đã kiểm tra
