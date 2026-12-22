@@ -394,7 +394,7 @@ button.sidebar-link { width: 100%; background: none; border-width: 0 0 0 2px; fo
 .form-control:hover { border-color: var(--text-muted); }
 .form-control:focus { outline: none; border-color: var(--primary); box-shadow: var(--focus-ring); }
 .form-control[aria-invalid="true"] { border-color: var(--danger); }
-.form-control:disabled { background: var(--bg-subtle); color: var(--text-muted); }
+.form-control:disabled { background: var(--bg-subtle); color: var(--text-muted); -webkit-text-fill-color: currentColor; opacity: 1; } /* iPhone tự làm mờ ô bị khóa */
 textarea.form-control { min-height: 110px; resize: vertical; }
 select.form-control { cursor: pointer; }
 input[type="color"].form-control { padding: 0.2rem; height: 38px; cursor: pointer; }
@@ -545,7 +545,7 @@ input[type="color"].form-control { padding: 0.2rem; height: 38px; cursor: pointe
 
 /* ---------- 3.10 Thanh Demo / OBS & banner bảo trì ---------- */
 .demo-bar {
-  position: fixed; left: 1rem; bottom: 1rem; z-index: 250;
+  position: fixed; left: 1rem; bottom: 1rem; z-index: 100; /* dưới menu và hộp thoại để không che ô nhập trên điện thoại */
   font-size: 0.8rem;
 }
 .demo-bar-toggle {
