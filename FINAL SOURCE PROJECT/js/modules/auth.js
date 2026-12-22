@@ -167,83 +167,164 @@ function initHeroHalftoneCanvas(canvas) {
     ctx.lineTo(cssWidth - 18, baseLineY + 0.5);
     ctx.stroke();
 
-    // Hàm địa hình 2 đỉnh núi tri thức STEM (Gaussian kép + gợn sóng nhẹ)
-    const ridgeHeightAt = (u, layerIndex) => {
-      const p1 = Math.exp(-Math.pow((u - 0.34) / 0.17, 2)) * 0.62;
-      const p2 = Math.exp(-Math.pow((u - 0.67) / 0.19, 2)) * 0.76;
-      const p3 = Math.exp(-Math.pow((u - 0.5) / 0.12, 2)) * 0.28;
-      const wave = Math.sin(u * Math.PI * 5 + layerIndex * 0.9) * 0.03;
-      const scale = 1 - layerIndex * 0.14;
-      return Math.max(0.05, (Math.max(p1, p2) + p3 * 0.45 + wave) * scale);
-    };
-
-    // Ma trận điểm ảnh Halftone
-    const cell = Math.max(9, Math.round(cssWidth / 54));
-    const padX = 22;
-    const usableH = baseLineY - 42;
-
-    for (let x = padX; x <= cssWidth - padX; x += cell) {
-      const u = (x - padX) / Math.max(1, cssWidth - padX * 2);
-      const hMain = ridgeHeightAt(u, 0);
-      const hMid = ridgeHeightAt(u, 1);
-      const hFront = ridgeHeightAt(u, 2);
-
-      const topYMain = baseLineY - hMain * usableH;
-      const topYMid = baseLineY - hMid * usableH;
-      const topYFront = baseLineY - hFront * usableH;
-
-      for (let y = baseLineY - cell * 0.5; y >= topYMain; y -= cell) {
-        // Khoảng cách từ điểm hiện tại tới đỉnh núi để tính kích thước hạt halftone
-        const depthRatio = Math.min(1, Math.max(0.15, (y - topYMain) / Math.max(1, baseLineY - topYMain)));
-        let dotSize = Math.max(2, Math.round(cell * (0.28 + depthRatio * 0.44)));
-
-        // Hiệu ứng tương tác nhẹ khi di chuột qua ma trận
-        if (pointer.active) {
-          const dist = Math.hypot(x - pointer.x, y - pointer.y);
-          if (dist < 84) {
-            const boost = (1 - dist / 84) * 2.4;
-            dotSize = Math.min(cell - 1, Math.round(dotSize + boost));
-          }
-        }
-
-        // Phân tầng 4 sắc độ: Đỉnh S-T-E-M / sườn Xanh Royal / thân Đen than / chân núi Muted
-        if (y < topYMain + cell * 1.4) {
-          const bandIdx = Math.min(3, Math.floor(u * 4));
-          ctx.fillStyle = stemColors[bandIdx];
-        } else if (y < topYMid) {
-          ctx.fillStyle = primary;
-        } else if (y < topYFront) {
-          ctx.fillStyle = textMain;
-        } else {
-          ctx.fillStyle = textMuted;
-        }
-
-        const half = dotSize / 2;
-        ctx.fillRect(Math.round(x - half), Math.round(y - half), dotSize, dotSize);
+    // Ma trận điểm ảnh Halftone tạo thành chữ S - T - E - M (mỗi chữ 13 hàng)
+    const glyphs = [
+      {
+        code: 'S',
+        color: stemColors[0],
+        rows: [
+          '.#######.',
+          '#########',
+          '##.....##',
+          '##.......',
+          '##.......',
+          '.#######.',
+          '.#######.',
+          '.......##',
+          '.......##',
+          '.......##',
+          '##.....##',
+          '#########',
+          '.#######.'
+        ]
+      },
+      {
+        code: 'T',
+        color: stemColors[1],
+        rows: [
+          '#########',
+          '#########',
+          '...###...',
+          '...###...',
+          '...###...',
+          '...###...',
+          '...###...',
+          '...###...',
+          '...###...',
+          '...###...',
+          '...###...',
+          '...###...',
+          '...###...'
+        ]
+      },
+      {
+        code: 'E',
+        color: stemColors[2],
+        rows: [
+          '#########',
+          '#########',
+          '##.......',
+          '##.......',
+          '##.......',
+          '#######..',
+          '#######..',
+          '##.......',
+          '##.......',
+          '##.......',
+          '##.......',
+          '#########',
+          '#########'
+        ]
+      },
+      {
+        code: 'M',
+        color: stemColors[3],
+        rows: [
+          '##.......##',
+          '###.....###',
+          '####...####',
+          '##.##.##.##',
+          '##..###..##',
+          '##...#...##',
+          '##.......##',
+          '##.......##',
+          '##.......##',
+          '##.......##',
+          '##.......##',
+          '##.......##',
+          '##.......##'
+        ]
       }
-    }
-
-    // 4 cọc tiêu đánh dấu 4 đỉnh phân môn S - T - E - M trên đồ họa
-    const markers = [
-      { code: 'S', u: 0.2, color: stemColors[0] },
-      { code: 'T', u: 0.36, color: stemColors[1] },
-      { code: 'E', u: 0.65, color: stemColors[2] },
-      { code: 'M', u: 0.82, color: stemColors[3] }
     ];
 
+    const letterGapCols = 2;
+    const totalRows = glyphs[0].rows.length;
+    const totalCols = glyphs.reduce((sum, g, i) => sum + g.rows[0].length + (i > 0 ? letterGapCols : 0), 0);
+
+    const padX = 24;
+    const usableW = Math.max(240, cssWidth - padX * 2);
+    const usableH = Math.max(120, baseLineY - 78);
+    const cell = Math.max(6, Math.min(Math.floor(usableW / totalCols), Math.floor(usableH / totalRows)));
+
+    const matrixW = totalCols * cell;
+    const matrixH = totalRows * cell;
+    const startX = Math.round((cssWidth - matrixW) / 2);
+    const startY = Math.round(baseLineY - matrixH - Math.max(12, Math.round((usableH - matrixH) * 0.28)));
+
+    let colOffset = 0;
+    const markers = [];
+
+    glyphs.forEach((glyph) => {
+      const glyphCols = glyph.rows[0].length;
+      const centerX = Math.round(startX + (colOffset + glyphCols / 2) * cell);
+      markers.push({
+        code: glyph.code,
+        color: glyph.color,
+        x: centerX,
+        topY: startY
+      });
+
+      for (let r = 0; r < totalRows; r += 1) {
+        const line = glyph.rows[r];
+        const depthRatio = r / Math.max(1, totalRows - 1);
+
+        for (let c = 0; c < glyphCols; c += 1) {
+          if (line[c] !== '#') continue;
+
+          const cx = startX + (colOffset + c + 0.5) * cell;
+          const cy = startY + (r + 0.5) * cell;
+
+          let dotSize = Math.max(3, Math.round(cell * (0.64 + depthRatio * 0.22)));
+          if (pointer.active) {
+            const dist = Math.hypot(cx - pointer.x, cy - pointer.y);
+            if (dist < 84) {
+              const boost = (1 - dist / 84) * 2.6;
+              dotSize = Math.min(cell - 1, Math.round(dotSize + boost));
+            }
+          }
+
+          if (r < 3) {
+            ctx.fillStyle = glyph.color;
+          } else if (r < 6) {
+            ctx.fillStyle = primary;
+          } else if (r < 10) {
+            ctx.fillStyle = textMain;
+          } else {
+            ctx.fillStyle = textMuted;
+          }
+
+          const half = dotSize / 2;
+          ctx.fillRect(Math.round(cx - half), Math.round(cy - half), dotSize, dotSize);
+        }
+      }
+
+      colOffset += glyphCols + letterGapCols;
+    });
+
+    // 4 cọc tiêu đánh dấu 4 chữ S - T - E - M phía trên khối ma trận
     ctx.font = '700 11px "JetBrains Mono", Consolas, monospace';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
 
     markers.forEach((mk) => {
-      const mx = Math.round(padX + mk.u * (cssWidth - padX * 2));
-      const my = Math.round(baseLineY - ridgeHeightAt(mk.u, 0) * usableH - 18);
+      const mx = mk.x;
+      const my = Math.max(40, mk.topY - 24);
 
       ctx.strokeStyle = mk.color;
       ctx.lineWidth = 1.2;
       ctx.beginPath();
       ctx.moveTo(mx + 0.5, my + 10);
-      ctx.lineTo(mx + 0.5, my + 22);
+      ctx.lineTo(mx + 0.5, mk.topY - 3);
       ctx.stroke();
 
       ctx.fillStyle = bgSurface;
