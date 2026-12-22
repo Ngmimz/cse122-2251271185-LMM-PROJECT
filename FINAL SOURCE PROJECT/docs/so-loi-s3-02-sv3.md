@@ -1,17 +1,17 @@
 # Sổ lỗi kiểm thử chéo S3-02 (SV3)
 
-- **Bản đã thử:** nhánh `dev`, commit `3eacc61`, ngày 22/12/2026. Số dòng code bên dưới ghi theo bản này.
+- **Bản đã thử:** nhánh `dev`, commit `3eacc61`, ngày 22/12/2026, thử thêm phần điện thoại ngày 23/12/2026. Số dòng code bên dưới ghi theo bản này.
 - **Người thử:** SV3. Theo kế hoạch, SV3 thử luồng của SV1; phần của SV2 được thử thêm.
 - **Cách thử:** mở web trên Chrome với dữ liệu mẫu, thao tác như người dùng và theo dõi Console. Sau đó chạy lại trên Firefox, trên nhân Safari (WebKit) và với JSON Server thật.
 
 | Phần | Số lỗi | Tình trạng |
 |---|---|---|
-| SV1 | 17 | Chưa sửa trên `dev`, 15 lỗi đã có bản vá chạy thử đạt |
-| SV2 | 17 | Chưa sửa trên `dev`, 15 lỗi đã có bản vá chạy thử đạt |
-| SV3 | 8 | Đã sửa trên nhánh `fix/sv3-bugs` |
+| SV1 | 18 | Chưa sửa trên `dev`. 15 lỗi có bản vá, SV1-18 có đoạn sửa ngay dưới bảng, đều đã chạy thử đạt |
+| SV2 | 17 | Chưa sửa trên `dev`. SV2 đã sửa 3 lỗi nặng ở [PR #12](https://github.com/Ngmimz/cse122-2251271185-LMM-PROJECT/pull/12), 12 lỗi nữa có bản vá chạy thử đạt |
+| SV3 | 11 | Đã sửa trên nhánh `fix/sv3-bugs` |
 | Cần cả nhóm quyết định | 5 | Chưa ai sửa |
 
-SV3 không sửa tệp của SV1 và SV2. "Có bản vá" nghĩa là SV3 đã sửa thử trên một bản sao riêng và chạy lại thấy đạt. Chủ trang lấy tệp `va-loi-sv1.patch` hoặc `va-loi-sv2.patch` từ SV3, xem lại rồi tự commit.
+SV3 không sửa tệp của SV1 và SV2. "Có bản vá" nghĩa là SV3 đã sửa thử trên một bản sao riêng và chạy lại thấy đạt. Chủ trang lấy tệp `va-loi-sv1.patch` hoặc `va-loi-sv2.patch` từ SV3, xem lại rồi tự commit. Bản vá của SV2 chạy trên nhánh `fix/sv2-review-bugs` của PR #12.
 
 **Mức độ:** *Nặng* là mất dữ liệu, kẹt việc hoặc lỗ hổng bảo mật. *Vừa* là chạy sai nhưng vẫn đi tiếp được. *Nhẹ* là sai hiển thị hoặc ít gặp.
 
@@ -36,14 +36,23 @@ SV3 không sửa tệp của SV1 và SV2. "Có bản vá" nghĩa là SV3 đã s�
 | SV1-15 | Nhẹ | Trang chủ: bấm Đăng xuất là thoát ngay, không hỏi lại như các trang khác. Mô tả ảnh cho trình đọc màn hình vẫn ghi "núi" dù hình đã là chữ STEM. | `auth.js:86`, `index.html:51` | Có |
 | SV1-16 | Nhẹ | Phân môn Admin thêm mới không có trong sơ đồ dự án và chú giải tiến độ của Học sinh. | `student-project.html:80-93`, `student-dashboard.js:205-217` | Chưa |
 | SV1-17 | Nhẹ | Chọn cỡ chữ Lớn: trang Học sinh, Đăng nhập, Trang chủ nháy cỡ chữ khi mở, vì đoạn script trong `<head>` chỉ đặt giao diện sáng hoặc tối. | `<head>` của `student-*.html`, `login.html`, `index.html`, `403.html`, `404.html` | Chưa |
+| SV1-18 | Nặng | **Đăng xuất rồi bấm Quay lại vẫn dùng được trang quản trị.** Đăng nhập `admin01`, mở Quản lý người dùng, đăng xuất, bấm nút Quay lại của trình duyệt: trang cũ hiện lại từ bộ nhớ và vẫn tạo được tài khoản Quản trị viên mới. Gặp trên Chrome, cả khi mở bằng Live Server. | `main.js:664-679` | Dưới bảng |
+
+**Cách sửa SV1-18** (chưa có trong `va-loi-sv1.patch`): chạy bản vá trước, rồi thêm 3 dòng này vào `initApp()` trong `js/main.js`, ngay trên dòng `if (pageTitle)`. Trang chỉ tải lại khi người đăng nhập đã đổi, nên chữ đang gõ dở không bị mất.
+
+```js
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted && getCurrentUser()?.id !== user?.id) window.location.reload();
+  });
+```
 
 ## 2. Phần SV2: Giáo viên, bảng xếp hạng, đăng ký, thông báo
 
 | Mã | Mức | Lỗi và cách gặp lại | Vị trí | Bản vá |
 |---|---|---|---|---|
-| SV2-01 | Nặng | **Sửa dự án làm mất hạn của mọi nhiệm vụ.** Mở "Bộ lọc nước mini", bấm Sửa rồi Lưu, không đổi gì: cả 4 hạn nhiệm vụ thành trống. | `teacher-projects.js:455` | Có |
-| SV2-02 | Nặng | **Bảng xếp hạng chạy mã lạ (XSS).** Đăng ký tài khoản có họ tên chứa thẻ HTML. Khi tài khoản đó có điểm, Giáo viên rê chuột lên biểu đồ là mã chạy. | `leaderboard.js:453-458` | Có |
-| SV2-03 | Nặng | **Nhiệm vụ bị giao nhầm người.** Chọn "Chưa chỉ định cụ thể" thì vẫn giao cho Lê Minh Khoa. Sửa rồi Lưu dự án "Vườn rau thủy canh tự động": nhiệm vụ của Hoàng Gia Bảo (tài khoản đang bị khóa) cũng chuyển sang Lê Minh Khoa. | `teacher-projects.js:453` | Có |
+| SV2-01 | Nặng | **Sửa dự án làm mất hạn của mọi nhiệm vụ.** Mở "Bộ lọc nước mini", bấm Sửa rồi Lưu, không đổi gì: cả 4 hạn nhiệm vụ thành trống. | `teacher-projects.js:455` | [PR #12](https://github.com/Ngmimz/cse122-2251271185-LMM-PROJECT/pull/12) |
+| SV2-02 | Nặng | **Bảng xếp hạng chạy mã lạ (XSS).** Đăng ký tài khoản có họ tên chứa thẻ HTML. Khi tài khoản đó có điểm, Giáo viên rê chuột lên biểu đồ là mã chạy. | `leaderboard.js:453-458` | [PR #12](https://github.com/Ngmimz/cse122-2251271185-LMM-PROJECT/pull/12) |
+| SV2-03 | Nặng | **Nhiệm vụ bị giao nhầm người.** Chọn "Chưa chỉ định cụ thể" thì vẫn giao cho Lê Minh Khoa. Sửa rồi Lưu dự án "Vườn rau thủy canh tự động": nhiệm vụ của Hoàng Gia Bảo (tài khoản đang bị khóa) cũng chuyển sang Lê Minh Khoa. | `teacher-projects.js:453` | [PR #12](https://github.com/Ngmimz/cse122-2251271185-LMM-PROJECT/pull/12) |
 | SV2-04 | Vừa | **Sửa thử thách làm mất "Mục tiêu" gốc.** Bấm Sửa rồi Lưu, không đổi gì: Mục tiêu bị thay bằng Mô tả. | `teacher-challenges.js:266` | Có |
 | SV2-05 | Vừa | **Phân môn mới không dùng được ở trang Giáo viên.** Phân môn Admin thêm không có trong form. Thử thách thuộc môn đó (thêm thẳng trong `db.json`), bấm Sửa rồi Lưu thì bị chuyển sang môn S. | `teacher-challenges.js:88,261`, `teacher-projects.js:84-87` | Có |
 | SV2-06 | Vừa | **Thao tác nhầm lên thông báo của người khác.** Chọn "Toàn hệ thống" rồi bấm "Đánh dấu tất cả đã đọc": thông báo của mọi người thành đã đọc. Giáo viên còn lưu trữ, xóa được thông báo của người khác. | `notifications.js:219`, `243-280` | Có |
@@ -71,6 +80,9 @@ SV3 không sửa tệp của SV1 và SV2. "Có bản vá" nghĩa là SV3 đã s�
 | SV3-06 | Vừa | **Firefox trên Windows không nhận ra JSON Server đang bật.** JSON Server chỉ mở địa chỉ `[::1]`, Firefox thử `127.0.0.1` trước nên lần dò đầu mất khoảng 2,1 giây, trong khi web chỉ chờ 0,8 giây rồi dùng localStorage. | `localhost` chậm quá 0,2 giây thì `api-probe.js` dò thẳng cả hai địa chỉ. Lần dò đầu còn tối đa khoảng 0,25 giây. |
 | SV3-07 | Vừa | **Điện thoại: thông báo che nút của hộp thoại.** Lưu thất bại thì thông báo nằm đè lên cả nút Hủy và nút Lưu trong 5 giây. | Khi đang mở hộp thoại, thông báo hiện ở mép trên màn hình. |
 | SV3-08 | Nhẹ | iPhone: khi thanh công cụ Safari đang hiện, hộp thoại dài cao hơn vùng nhìn thấy, tiêu đề và nút đóng bị cắt 11 đến 29 px (đo bằng mô phỏng). | CSS dùng `dvh`, trình duyệt cũ vẫn dùng `vh`. |
+| SV3-09 | Vừa | **Điện thoại: không tạo được người dùng khi bàn phím tự viết hoa chữ đầu.** Gõ `An_nguyen` ở ô Username thì bị báo sai định dạng, trong khi trang Đăng ký và Đăng nhập tự đổi về chữ thường. | Ô Username tắt tự viết hoa và tự đổi về chữ thường. |
+| SV3-10 | Nhẹ | **Điện thoại: nút DEMO đè lên hộp thoại**, che một phần ô nhập và nhận nhầm cú chạm. | Nút DEMO nằm dưới hộp thoại và menu. |
+| SV3-11 | Nhẹ | iPhone mặc định làm mờ ô bị khóa còn 40%, nên họ tên và email ở trang Hồ sơ, Cài đặt khó đọc (mới thử bằng mô phỏng). | CSS giữ nguyên độ đậm của chữ. |
 
 ## 4. Cần cả nhóm quyết định
 
@@ -86,6 +98,7 @@ SV3 không sửa tệp của SV1 và SV2. "Có bản vá" nghĩa là SV3 đã s�
 - Kịch bản Học sinh, Giáo viên, Quản trị viên chạy trọn vẹn trên Chrome, Firefox 162 và WebKit 27.2, cả khi lưu bằng localStorage và khi chạy JSON Server 0.17.4 thật, có và không có `--watch`.
 - Firefox: mở DevTools, 24/24 trang không có dòng nào trong Console, cả khi JSON Server tắt và bật.
 - WebKit, khung iPhone 15 (dọc, ngang) và iPhone SE: 24/24 trang không tràn ngang; kịch bản ba vai trò chạy được chỉ bằng thao tác chạm.
+- Khung Pixel 7 (Chrome) và iPhone 15 (WebKit), ngày 23/12: mở 24 trang, gửi phản hồi, tạo người dùng, đăng nhập, mở menu và hộp thoại đều đạt. Trên Chrome còn gặp SV1-18.
 - Mở 24 trang bằng cả 5 vai trò (kể cả chưa đăng nhập), quét 97 đường dẫn nội bộ: không có link hỏng.
 - **Giới hạn đã biết:** trên WebKit, mỗi tab có một dòng đỏ khi JSON Server tắt, vì trình duyệt này ghi cả lỗi mạng của Worker. Chức năng không bị ảnh hưởng.
 - **Chưa thử:** Safari thật và điện thoại thật. WebKit chạy trên Windows chỉ là nhân của Safari, chưa xem được ô chọn ngày và thanh công cụ của iPhone.
