@@ -110,6 +110,7 @@ if (session) {
     const kw = state.keyword.trim().toLowerCase();
     const list = state.challenges.filter((c) => {
       if (state.statusFilter === 'active' && c.status !== 'active') return false;
+      if (state.statusFilter === 'disabled' && c.status !== 'disabled') return false;
       if (state.statusFilter === 'archived' && c.status !== 'archived') return false;
       if (state.statusFilter === 'all' && c.status === 'archived') return false;
       if (!kw) return true;
@@ -168,10 +169,15 @@ if (session) {
               <span class="text-small text-muted mono">ID: ${escapeHTML(ch.id)}</span>
               <div class="btn-group">
                 ${
-                  !isArchived
-                    ? `<button type="button" class="btn btn-secondary btn-sm" data-act="edit">Sửa</button>
+                  isArchived
+                    ? `<button type="button" class="btn btn-primary btn-sm" data-act="restore">Khôi phục</button>`
+                    : `<button type="button" class="btn btn-secondary btn-sm" data-act="edit">Sửa</button>
+                       ${
+                         ch.status === 'disabled'
+                           ? `<button type="button" class="btn btn-primary btn-sm" data-act="activate">Kích hoạt</button>`
+                           : `<button type="button" class="btn btn-secondary btn-sm" data-act="disable">Vô hiệu hóa</button>`
+                       }
                        <button type="button" class="btn btn-ghost btn-sm" data-act="archive">Lưu trữ</button>`
-                    : `<button type="button" class="btn btn-primary btn-sm" data-act="restore">Khôi phục</button>`
                 }
               </div>
             </div>
@@ -302,6 +308,20 @@ if (session) {
     try {
       if (act === 'edit') {
         loadChallengeToForm(ch);
+      } else if (act === 'disable') {
+        const ok = await confirmDialog(`Vô hiệu hóa thử thách "${ch.title}"? (Tạm ẩn khỏi Đấu trường Học sinh)`, {
+          confirmText: 'Vô hiệu hóa'
+        });
+        if (!ok) return;
+        const updated = await softDelete('challenges', ch.id, 'disabled');
+        ch.status = updated.status || 'disabled';
+        renderChallenges();
+        showToast('Đã vô hiệu hóa thử thách.', 'info');
+      } else if (act === 'activate') {
+        const updated = await update('challenges', ch.id, { status: 'active' });
+        ch.status = updated.status || 'active';
+        renderChallenges();
+        showToast('Đã kích hoạt lại thử thách.', 'success');
       } else if (act === 'archive') {
         const ok = await confirmDialog(`Lưu trữ thử thách "${ch.title}"? (Sẽ ẩn khỏi Đấu trường Học sinh)`, {
           confirmText: 'Lưu trữ'

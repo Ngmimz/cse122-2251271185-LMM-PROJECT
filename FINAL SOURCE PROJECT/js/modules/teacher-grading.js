@@ -6,7 +6,7 @@
 import { getAll, create, update } from '../api.js';
 import {
   initApp, escapeHTML, statusBadge, formatDate, renderState, showToast,
-  openModal, debounce, pageUrl
+  openModal, setFieldError, debounce, pageUrl
 } from '../main.js';
 import { applySubjectColors } from './subjects.js';
 import { aggregateLeaderboard, getStudentRank } from '../leaderboard.js';
@@ -139,6 +139,7 @@ if (session) {
             <strong>Tổng điểm chấm rubric</strong>
             <span class="tc-rubric-score"><span id="rubric-total-val">0</span> / 100</span>
           </div>
+          <span class="form-error" id="err-grading-rubric" aria-live="polite"></span>
         </div>
 
         <div class="form-group">
@@ -166,20 +167,48 @@ if (session) {
     const totalEl = modal.box.querySelector('#rubric-total-val');
     const decisionEl = modal.box.querySelector('#grade-decision');
     const feedbackEl = modal.box.querySelector('#grade-feedback');
+    const errRubricEl = modal.box.querySelector('#err-grading-rubric');
     modal.box.querySelector('[data-modal-close]')?.addEventListener('click', () => modal.close());
+
+    const validateRubric = () => {
+      if (decisionEl.value === 'rejected') {
+        RUBRIC_CRITERIA.forEach((c) => setFieldError(form.querySelector(`#rubric-${c.key}`), ''));
+        if (errRubricEl) errRubricEl.textContent = '';
+        return { valid: true, total: 0 };
+      }
+
+      let valid = true;
+      let sum = 0;
+      RUBRIC_CRITERIA.forEach((c) => {
+        const input = form.querySelector(`#rubric-${c.key}`);
+        const raw = input?.value.trim() ?? '';
+        const num = Number(raw);
+        if (raw === '' || Number.isNaN(num) || num < 0 || num > c.max) {
+          setFieldError(input, `Tiêu chí ${c.label} phải từ 0 đến ${c.max}.`);
+          valid = false;
+        } else {
+          setFieldError(input, '');
+          sum += Math.round(num);
+        }
+      });
+
+      if (errRubricEl) {
+        errRubricEl.textContent = valid
+          ? ''
+          : 'Mỗi tiêu chí phải nằm trong khoảng 0 đến 25 điểm (tổng tối đa 100).';
+      }
+      return { valid, total: sum };
+    };
 
     const recalcTotal = () => {
       if (decisionEl.value === 'rejected') {
         totalEl.textContent = '0';
+        validateRubric();
         return 0;
       }
-      const sum = RUBRIC_CRITERIA.reduce((acc, c) => {
-        const input = form.querySelector(`#rubric-${c.key}`);
-        const val = Math.max(0, Math.min(c.max, Number(input?.value) || 0));
-        return acc + val;
-      }, 0);
-      totalEl.textContent = String(sum);
-      return sum;
+      const res = validateRubric();
+      totalEl.textContent = res.valid ? String(res.total) : '—';
+      return res.total;
     };
 
     form.addEventListener('input', recalcTotal);
@@ -189,6 +218,11 @@ if (session) {
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
       const decision = decisionEl.value === 'rejected' ? 'rejected' : 'completed';
+      const check = validateRubric();
+      if (!check.valid) {
+        showToast('Điểm từng tiêu chí phải hợp lệ (0–25 điểm).', 'warning');
+        return;
+      }
       const feedback = feedbackEl.value.trim();
       if (feedback.length < 5) {
         showToast('Vui lòng nhập nhận xét tối thiểu 5 ký tự cho học sinh.', 'warning');
@@ -199,9 +233,9 @@ if (session) {
       const rubric = {};
       RUBRIC_CRITERIA.forEach((c) => {
         const input = form.querySelector(`#rubric-${c.key}`);
-        rubric[c.key] = Math.max(0, Math.min(c.max, Number(input?.value) || 0));
+        rubric[c.key] = Math.round(Math.max(0, Math.min(c.max, Number(input?.value) || 0)));
       });
-      const finalScore = decision === 'rejected' ? 0 : recalcTotal();
+      const finalScore = decision === 'rejected' ? 0 : check.total;
       const now = new Date().toISOString();
 
       const btn = modal.box.querySelector('#save-grade-btn');
