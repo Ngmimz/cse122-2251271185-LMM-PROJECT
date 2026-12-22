@@ -14,6 +14,15 @@ export const compareSubjects = (a, b) => rank(a.code) - rank(b.code) || String(a
 /** Biến CSS chứa màu của một phân môn. VD: 'S' → '--stem-s'. */
 export const colorVar = (code) => `--stem-${String(code).toLowerCase().replace(/[^a-z]/g, '')}`;
 
+/**
+ * Mã các phân môn của một dự án: phân môn Giáo viên đã chọn cộng với phân môn của từng nhiệm vụ.
+ * Dự án mẫu trong db.json chưa có trường subjects nên chỉ tính theo nhiệm vụ.
+ */
+export function projectSubjectIds(project, tasks) {
+  const chosen = Array.isArray(project.subjects) ? project.subjects : [];
+  return [...new Set([...chosen, ...tasks.filter((t) => t.projectId === project.id).map((t) => t.subjectId)])];
+}
+
 /** Đưa màu do Quản trị viên cấu hình vào biến CSS --stem-*: nhãn, sơ đồ và biểu đồ đổi màu theo. */
 export function applySubjectColors(subjects) {
   subjects.forEach((subject) => {

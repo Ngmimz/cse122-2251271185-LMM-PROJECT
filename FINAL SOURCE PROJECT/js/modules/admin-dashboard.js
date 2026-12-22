@@ -9,7 +9,7 @@ import {
   initials, ROLE_LABELS, ICONS, debounce
 } from '../main.js';
 import { buildActivities, timeOf } from './activity.js';
-import { STEM, compareSubjects, colorVar, applySubjectColors, shortName } from './subjects.js';
+import { STEM, compareSubjects, colorVar, applySubjectColors, shortName, projectSubjectIds } from './subjects.js';
 
 const DAY = 24 * 60 * 60 * 1000;
 const RESOURCES = ['users', 'subjects', 'projects', 'tasks', 'challenges', 'submissions', 'scores', 'feedbacks', 'badges', 'programConfig'];
@@ -224,10 +224,10 @@ function renderSubjectChart() {
   const box = $('subject-chart');
   // 4 phân môn gốc luôn có cột; phân môn Admin thêm mới có cột khi đang bật
   const subjects = db.subjects.filter((s) => STEM.includes(s.code) || s.status === 'active').sort(compareSubjects);
-  const rows = (subjects.length ? subjects : STEM.map((code) => ({ code, name: code }))).map((subject) => {
-    const ids = new Set(db.tasks.filter((t) => t.subjectId === subject.id).map((t) => t.projectId));
-    return { code: subject.code, name: subject.name, value: db.projects.filter((p) => ids.has(p.id)).length };
-  });
+  const idsByProject = db.projects.map((p) => projectSubjectIds(p, db.tasks));
+  const rows = (subjects.length ? subjects : STEM.map((code) => ({ code, name: code }))).map((subject) => ({
+    code: subject.code, name: subject.name, value: idsByProject.filter((ids) => ids.includes(subject.id)).length
+  }));
   const width = Math.max(260, box.clientWidth);
   const height = 240;
   const left = 34, right = width - 8, top = 22, plotH = height - top - 34;
@@ -258,7 +258,7 @@ function renderSubjectChart() {
   box.querySelectorAll('.bar').forEach((bar) => {
     const r = rows[Number(bar.dataset.i)];
     bar.addEventListener('pointerenter', () => showTooltip(box, Number(bar.dataset.x), Number(bar.dataset.y) - 14,
-      `<strong>${escapeHTML(r.name)}</strong><div>${r.value}/${db.projects.length} dự án có nhiệm vụ lĩnh vực này</div>`));
+      `<strong>${escapeHTML(r.name)}</strong><div>${r.value}/${db.projects.length} dự án thuộc lĩnh vực này</div>`));
     bar.addEventListener('pointerleave', () => hideTooltip(box));
   });
 }
