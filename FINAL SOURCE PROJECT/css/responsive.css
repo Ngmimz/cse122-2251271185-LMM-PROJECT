@@ -35,12 +35,13 @@
   .header-nav { display: none; }
   .app-main { padding: 1.25rem; }
 
-  /* Trang Khách không có sidebar cố định: menu header chuyển vào drawer */
+  /* Trang Khách không có sidebar cố định: menu header chuyển vào drawer.
+     dvh: Safari iPhone tính 100vh cả phần bị thanh công cụ che; trình duyệt cũ dùng dòng vh. */
   .app-shell.no-sidebar .icon-btn.menu-toggle { display: inline-grid; }
   .app-shell.no-sidebar .app-sidebar {
     display: block;
     position: fixed; top: 0; left: 0; bottom: 0; z-index: 120;
-    width: min(280px, 84vw); height: 100vh;
+    width: min(280px, 84vw); height: 100vh; height: 100dvh;
     visibility: hidden;
     transform: translateX(-100%);
     transition: transform 0.2s ease, visibility 0.2s;
@@ -73,7 +74,7 @@
   /* Sidebar dạng drawer */
   .app-sidebar {
     position: fixed; top: 0; left: 0; bottom: 0; z-index: 120;
-    width: min(280px, 84vw); height: 100vh;
+    width: min(280px, 84vw); height: 100vh; height: 100dvh;
     visibility: hidden;
     transform: translateX(-100%);
     transition: transform 0.2s ease, visibility 0.2s;
@@ -119,9 +120,11 @@
   .data-table .col-actions { text-align: left; }
 
   .modal-overlay { align-items: flex-end; padding: 0; }
-  .modal-box { max-height: 92vh; border-radius: var(--radius) var(--radius) 0 0; }
+  .modal-box { max-height: 92vh; max-height: 92dvh; border-radius: var(--radius) var(--radius) 0 0; }
 
   .toast-container { right: 0.5rem; left: 0.5rem; bottom: 0.5rem; width: auto; }
+  /* Hộp thoại nằm sát đáy màn hình: đưa thông báo lên trên để không che nút Lưu */
+  body.modal-open .toast-container { top: 0.5rem; bottom: auto; }
   .demo-bar { left: 0.5rem; bottom: 0.5rem; }
   .demo-bar-panel { width: min(300px, calc(100vw - 1rem)); }
   .app-footer { flex-direction: column; padding-bottom: 3.5rem; }

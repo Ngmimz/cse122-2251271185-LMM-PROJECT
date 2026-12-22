@@ -223,7 +223,7 @@ body.modal-open { overflow: hidden; }
 .app-sidebar {
   grid-area: sidebar;
   position: sticky; top: var(--header-h);
-  height: calc(100vh - var(--header-h));
+  height: calc(100vh - var(--header-h)); height: calc(100dvh - var(--header-h));
   overflow-y: auto;
   background: var(--bg-surface);
   border-right: 1px solid var(--border-color);
@@ -505,7 +505,7 @@ input[type="color"].form-control { padding: 0.2rem; height: 38px; cursor: pointe
   animation: fadeIn 0.15s ease;
 }
 .modal-box {
-  width: 100%; max-width: 560px; max-height: calc(100vh - 2rem);
+  width: 100%; max-width: 560px; max-height: calc(100vh - 2rem); max-height: calc(100dvh - 2rem);
   overflow-y: auto;
   background: var(--bg-surface);
   border: 1px solid var(--border-color); border-radius: var(--radius);
