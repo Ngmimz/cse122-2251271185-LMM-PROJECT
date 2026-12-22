@@ -313,8 +313,21 @@ function mirrorToLocal(resource, data) {
   }
 }
 
-/* ---------- Tầng JSON Server ---------- */
-async function serverRequest(path, { timeout = API_CONFIG.requestTimeoutMs, ...options } = {}) {
+/* ---------- Tầng JSON Server ----------
+   Chạy với --watch, JSON Server tự khởi động lại khi hai lần ghi đến quá sát nhau: yêu cầu rơi vào lúc đó
+   bị từ chối, có khi bản ghi đã báo lưu xong vẫn mất. Vì vậy các lần ghi xếp hàng, cách nhau một nhịp. */
+const WRITE_GAP_MS = 60;
+let writeQueue = Promise.resolve();
+
+function serverRequest(path, options = {}) {
+  const send = () => sendRequest(path, options);
+  if (!options.method) return send(); // đọc (GET) thì không phải chờ
+  const result = writeQueue.then(send);
+  writeQueue = result.catch(() => {}).then(() => sleep(WRITE_GAP_MS));
+  return result;
+}
+
+async function sendRequest(path, { timeout = API_CONFIG.requestTimeoutMs, ...options }) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeout);
   let response;
@@ -378,20 +391,35 @@ export async function refreshApiMode() {
   return readMode();
 }
 
+/** Mất kết nối giữa chừng: server có thể chỉ đang khởi động lại, nên dò thêm vài lần trước khi chuyển sang localStorage. */
+let reconnecting = null;
+function serverIsBack() {
+  reconnecting = reconnecting || (async () => {
+    for (const ms of [100, 300, 600]) {
+      await sleep(ms);
+      const config = await probeServer().catch(() => null);
+      if (config?.academicYear) return true;
+    }
+    return false;
+  })().finally(() => { reconnecting = null; });
+  return reconnecting;
+}
+
+/** serverFn nhận again = true khi phải gửi lại sau một lần mất kết nối. */
 async function run(resource, serverFn, localFn) {
   if (API_CONFIG.delayMs > 0) await sleep(API_CONFIG.delayMs);
   if (API_CONFIG.forceError) {
     throw new ApiError('Lỗi mô phỏng: không thể tải dữ liệu (forceError đang bật).', 500);
   }
   if (readMode() === 'unknown') await detectMode();
-  if (readMode() !== 'local') {
+  for (let again = false; readMode() !== 'local'; again = true) {
     try {
-      const result = await serverFn();
+      const result = await serverFn(again);
       mirrorToLocal(resource, result);
       return result;
     } catch (error) {
       if (!(error instanceof OfflineError)) throw error;
-      writeMode('local', true);
+      if (again || !(await serverIsBack())) writeMode('local', true);
     }
   }
   return localFn();
@@ -426,7 +454,11 @@ export async function create(resource, payload = {}) {
   const record = { id: id || generateId(resource), ...data };
   return run(
     resource,
-    () => serverRequest(resource, { method: 'POST', body: JSON.stringify(record) }),
+    async (again) => {
+      // Gửi lại: có thể lần trước server đã lưu rồi, chỉ là câu trả lời không về tới nơi
+      const [saved] = again ? await serverRequest(`${resource}?id=${encodeURIComponent(record.id)}`) : [];
+      return saved || serverRequest(resource, { method: 'POST', body: JSON.stringify(record) });
+    },
     () => local.create(resource, record)
   );
 }
@@ -466,8 +498,12 @@ export async function remove(resource, id) {
   }
   return run(
     resource,
-    async () => {
-      await serverRequest(resourcePath(resource, id), { method: 'DELETE' });
+    async (again) => {
+      try {
+        await serverRequest(resourcePath(resource, id), { method: 'DELETE' });
+      } catch (error) {
+        if (!(again && error.status === 404)) throw error; // gửi lại mà báo 404: lần trước đã xóa xong
+      }
       try { local.remove(resource, id); } catch { /* bản chép chưa có bản ghi này */ }
     },
     () => { local.remove(resource, id); }
