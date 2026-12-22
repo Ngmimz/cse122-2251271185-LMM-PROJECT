@@ -152,8 +152,14 @@ function readMode() {
   return 'unknown';
 }
 
-function writeMode(mode, lost = false) {
-  sessionStorage.setItem(MODE_KEY, JSON.stringify({ mode, lost, at: Date.now() }));
+/** extra: { lost } mất kết nối giữa chừng, { url } địa chỉ JSON Server đã trả lời. */
+function writeMode(mode, extra = {}) {
+  sessionStorage.setItem(MODE_KEY, JSON.stringify({ mode, at: Date.now(), ...extra }));
+}
+
+/** Địa chỉ JSON Server dùng cho tab này. */
+function serverUrl() {
+  return JSON.parse(sessionStorage.getItem(MODE_KEY) || '{}').url || API_CONFIG.baseUrl;
 }
 
 /** Trả về 'server' | 'local' | 'unknown' (chưa gọi API lần nào). */
@@ -332,7 +338,7 @@ async function sendRequest(path, { timeout = API_CONFIG.requestTimeoutMs, ...opt
   const timer = setTimeout(() => controller.abort(), timeout);
   let response;
   try {
-    response = await fetch(`${API_CONFIG.baseUrl}/${path}`, {
+    response = await fetch(`${serverUrl()}/${path}`, {
       ...options,
       headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
       signal: controller.signal
@@ -358,9 +364,13 @@ function resourcePath(resource, id) {
 /* ---------- Bộ điều phối: server trước, localStorage sau ---------- */
 let probe = null;
 
+/** JSON Server chỉ mở một trong hai địa chỉ của localhost. Firefox trên Windows thử nhầm địa chỉ kia thì chậm 2 giây. */
+const SERVER_URLS = ['localhost', '[::1]', '127.0.0.1'].map((host) => API_CONFIG.baseUrl.replace('localhost', host));
+
 /**
  * Đọc thử programConfig trong Web Worker (js/api-probe.js) để server tắt thì Console vẫn sạch.
  * Trình duyệt không chạy được Worker thì đọc thử ngay tại trang.
+ * Trả về địa chỉ server, hoặc null nếu server tắt hay cổng 3000 là ứng dụng khác (không có cấu hình của StemQuest).
  */
 function probeServer() {
   return new Promise((resolve, reject) => {
@@ -369,17 +379,16 @@ function probeServer() {
     const limit = setTimeout(() => done(reject), API_CONFIG.timeoutMs * 3); // Worker im lặng thì không để trang chờ mãi
     worker.onmessage = ({ data }) => done(resolve, data);
     worker.onerror = (event) => { event.preventDefault(); done(reject); };
-    worker.postMessage({ url: `${API_CONFIG.baseUrl}/programConfig`, timeout: API_CONFIG.timeoutMs });
-  }).catch(() => serverRequest('programConfig', { timeout: API_CONFIG.timeoutMs }));
+    worker.postMessage({ urls: SERVER_URLS, timeout: API_CONFIG.timeoutMs });
+  })
+    .catch(async () => ({ url: API_CONFIG.baseUrl, config: await sendRequest('programConfig', { timeout: API_CONFIG.timeoutMs }) }))
+    .then((found) => (found?.config?.academicYear ? found.url : null), () => null);
 }
 
-/**
- * Chưa biết server bật hay tắt: chỉ gửi MỘT yêu cầu thăm dò, các lời gọi song song cùng chờ.
- * Phải nhận đúng bản ghi cấu hình của StemQuest; cổng 3000 là ứng dụng khác thì dùng localStorage.
- */
+/** Chưa biết server bật hay tắt: chỉ dò MỘT lần, các lời gọi song song cùng chờ. */
 function detectMode() {
   probe = probe || probeServer()
-    .then((config) => writeMode(config?.academicYear ? 'server' : 'local'), () => writeMode('local'))
+    .then((url) => writeMode(url ? 'server' : 'local', { url }))
     .finally(() => { probe = null; });
   return probe;
 }
@@ -397,8 +406,7 @@ function serverIsBack() {
   reconnecting = reconnecting || (async () => {
     for (const ms of [100, 300, 600]) {
       await sleep(ms);
-      const config = await probeServer().catch(() => null);
-      if (config?.academicYear) return true;
+      if (await probeServer()) return true;
     }
     return false;
   })().finally(() => { reconnecting = null; });
@@ -419,7 +427,7 @@ async function run(resource, serverFn, localFn) {
       return result;
     } catch (error) {
       if (!(error instanceof OfflineError)) throw error;
-      if (again || !(await serverIsBack())) writeMode('local', true);
+      if (again || !(await serverIsBack())) writeMode('local', { lost: true });
     }
   }
   return localFn();

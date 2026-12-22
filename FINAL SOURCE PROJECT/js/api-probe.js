@@ -2,19 +2,25 @@
    StemQuest — js/api-probe.js (SV3)
    Web Worker dò JSON Server cho js/api.js.
    fetch hỏng ở trang chính luôn để lại một dòng đỏ trong Console,
-   còn fetch hỏng trong Worker thì không, nên việc dò được làm ở đây.
-   Nhận { url, timeout }, trả về dữ liệu đọc được hoặc null nếu server tắt.
+   còn fetch hỏng trong Worker thì không (trừ nhân WebKit như Safari), nên việc dò được làm ở đây.
+   Nhận { urls, timeout }. Địa chỉ đầu trả lời chậm thì thử thêm các địa chỉ còn lại.
+   Trả về { url, config } của địa chỉ trả lời trước, hoặc null nếu server tắt.
    ===================================================================== */
-self.onmessage = async ({ data: { url, timeout } }) => {
+const SLOW_MS = 200;
+
+self.onmessage = async ({ data: { urls: [first, ...others], timeout } }) => {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeout);
-  let result = null;
+  setTimeout(() => controller.abort(), timeout);
+  const read = async (url) => {
+    const response = await fetch(`${url}/programConfig`, { signal: controller.signal });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    return { url, config: await response.json() };
+  };
+  const main = read(first);
+  const slow = new Promise((resolve) => setTimeout(resolve, SLOW_MS));
   try {
-    const response = await fetch(url, { signal: controller.signal });
-    if (response.ok) result = await response.json();
+    self.postMessage(await Promise.race([main, slow]) || await Promise.any([main, ...others.map(read)]));
   } catch {
-    /* Server tắt, quá giờ hoặc cổng này là ứng dụng khác: trả về null */
+    self.postMessage(null); // server tắt, quá giờ hoặc cổng này là ứng dụng khác
   }
-  clearTimeout(timer);
-  self.postMessage(result);
 };
