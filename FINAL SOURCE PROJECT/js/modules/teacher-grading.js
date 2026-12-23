@@ -95,7 +95,7 @@ if (session) {
         presentation: Math.min(25, base)
       };
     }
-    return { accuracy: 22, creativity: 21, evidence: 22, presentation: 20 };
+    return { accuracy: 0, creativity: 0, evidence: 0, presentation: 0 };
   };
 
   const openGradingModal = (sub) => {
