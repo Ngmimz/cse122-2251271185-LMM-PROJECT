@@ -16,7 +16,7 @@
 .hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 3rem; align-items: center; padding: 2.5rem 0 3.5rem; }
 .hero h1 { margin-bottom: 1rem; font-size: 3.1rem; line-height: 1.12; letter-spacing: -0.03em; text-wrap: balance; }
 .hero-lead { margin-bottom: 1.75rem; font-size: 1.15rem; color: var(--text-muted); max-width: 46ch; }
-.hero-figure { margin: 0; border: 1px solid var(--border-color); border-radius: var(--radius); background: var(--bg-surface); overflow: hidden; }
+.hero-figure { margin: 0; border: 1px solid var(--border-color); border-radius: 22px; background: var(--bg-surface); box-shadow: var(--shadow); overflow: hidden; }
 .hero-figure svg { display: block; width: 100%; height: auto; }
 .hero-figure figcaption { padding: 0.6rem 1rem; border-top: 1px solid var(--border-color); font-size: 0.85rem; color: var(--text-muted); }
 
@@ -41,7 +41,8 @@
 .band > h2, .band > div > h2 { margin-bottom: 1.5rem; font-size: 1.7rem; letter-spacing: -0.02em; }
 
 .field-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; }
-.field-card { display: grid; align-content: start; gap: 0.85rem; padding: 1.25rem; background: color-mix(in srgb, var(--field) 9%, var(--bg-surface)); border: 1px solid color-mix(in srgb, var(--field) 35%, var(--border-color)); border-radius: var(--radius); }
+.field-card { display: grid; align-content: start; gap: 0.85rem; padding: 1.35rem; background: color-mix(in srgb, var(--field) 9%, var(--bg-surface)); border: 1px solid color-mix(in srgb, var(--field) 35%, var(--border-color)); border-radius: 20px; box-shadow: var(--shadow-sm); transition: transform 220ms var(--ease-smooth), box-shadow 220ms var(--ease-smooth); }
+.field-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-hover); }
 .field-card svg { color: var(--field); }
 .field-card h3 { margin: 0; font-size: 1.2rem; }
 .field-en { font-size: 0.88rem; color: var(--text-muted); }
@@ -74,7 +75,8 @@
 .process-steps h3 { margin-bottom: 0.25rem; }
 .process-steps p { margin: 0; color: var(--text-muted); }
 
-.project-card { padding: 1.25rem; box-shadow: none; }
+.project-card { padding: 1.35rem; border-radius: 20px; }
+.project-card:hover { transform: translateY(-2px); }
 .project-card h3 { margin: 0.85rem 0 0.35rem; font-size: 1.15rem; }
 .phase-list { margin: 0; padding: 0.85rem 0 0 1.2rem; border-top: 1px solid var(--border-color); font-size: 0.92rem; }
 
@@ -90,17 +92,18 @@
 /* ---------- Xem trước thử thách ---------- */
 .filter-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 0.75rem 1rem; padding: 0.85rem 0; margin-bottom: 1.25rem; border-top: 1px solid var(--border-color); border-bottom: 1px solid var(--border-color); }
 .filter-group { display: flex; flex-wrap: wrap; gap: 0.4rem; }
-.filter-btn { display: inline-flex; align-items: center; gap: 0.45rem; min-height: 36px; padding: 0.35rem 0.8rem; font: inherit; font-size: 0.9rem; font-weight: 500; color: var(--text-main); background: var(--bg-surface); border: 1px solid var(--border-strong); border-radius: var(--radius); cursor: pointer; }
-.filter-btn i { width: 9px; height: 9px; border-radius: 2px; }
-.filter-btn:hover { background: var(--bg-subtle); }
+.filter-btn { display: inline-flex; align-items: center; gap: 0.45rem; min-height: 36px; padding: 0.35rem 0.9rem; font: inherit; font-size: 0.9rem; font-weight: 500; color: var(--text-main); background: var(--bg-surface); border: 1px solid var(--border-strong); border-radius: var(--radius-pill); cursor: pointer; transition: background-color 180ms var(--ease-smooth), color 180ms var(--ease-smooth), border-color 180ms var(--ease-smooth), transform 180ms var(--ease-smooth); }
+.filter-btn i { width: 9px; height: 9px; border-radius: 50%; }
+.filter-btn:hover { background: var(--bg-subtle); transform: translateY(-1px); }
 .filter-btn[aria-pressed="true"] { color: var(--bg-body); background: var(--text-main); border-color: var(--text-main); }
 .filter-search { margin-left: auto; width: 220px; }
 
 .challenge-layout { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 1.25rem; align-items: start; }
 .challenge-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
 .challenge-list > [class^="state-"] { grid-column: 1 / -1; }
-.challenge-card { display: flex; flex-direction: column; padding: 1.15rem; box-shadow: none; }
-.challenge-card.is-selected { border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
+.challenge-card { display: flex; flex-direction: column; padding: 1.25rem; border-radius: 20px; }
+.challenge-card:hover { transform: translateY(-2px); }
+.challenge-card.is-selected { border-color: var(--primary); box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 30%, transparent), var(--shadow); }
 .challenge-card h3 { margin: 0.85rem 0 0.35rem; font-size: 1.1rem; }
 .challenge-card p { font-size: 0.93rem; }
 .challenge-facts { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 0.75rem; margin: auto 0 1rem; padding-top: 0.75rem; border-top: 1px solid var(--border-color); font-size: 0.88rem; }
@@ -139,8 +142,8 @@
 .feedback-layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 2.5rem; align-items: start; padding-bottom: 2rem; }
 .feedback-form { padding: 1.5rem; }
 .chip-row { display: flex; flex-wrap: wrap; gap: 0.4rem; }
-.chip { min-height: 30px; padding: 0.2rem 0.65rem; font: inherit; font-size: 0.85rem; color: var(--text-main); background: var(--bg-subtle); border: 1px solid var(--border-color); border-radius: var(--radius); cursor: pointer; }
-.chip:hover { border-color: var(--primary); color: var(--primary); }
+.chip { min-height: 32px; padding: 0.25rem 0.8rem; font: inherit; font-size: 0.85rem; color: var(--text-main); background: var(--bg-subtle); border: 1px solid var(--border-color); border-radius: var(--radius-pill); cursor: pointer; transition: border-color 180ms var(--ease-smooth), color 180ms var(--ease-smooth), background-color 180ms var(--ease-smooth); }
+.chip:hover { border-color: var(--primary); color: var(--primary); background: var(--primary-soft); }
 .rating { display: flex; margin: 0; padding: 0; border: 0; min-width: 0; }
 .rating legend { margin-bottom: 0.4rem; padding: 0; }
 .rating label { position: relative; flex: 1; font-weight: 500; cursor: pointer; }

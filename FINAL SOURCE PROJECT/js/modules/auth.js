@@ -123,9 +123,125 @@ function initHeroHalftoneCanvas(canvas) {
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
 
-  let pointer = { x: -999, y: -999, active: false };
+  const warpBtn = document.getElementById('hero-warp-btn');
+  const reducedMotionQuery = window.matchMedia
+    ? window.matchMedia('(prefers-reduced-motion: reduce)')
+    : null;
 
-  function draw() {
+  const STAR_COUNT = 144;
+  const stars = Array.from({ length: STAR_COUNT }, () => ({
+    x: (Math.random() - 0.5) * 2,
+    y: (Math.random() - 0.5) * 2,
+    z: Math.random() * 0.95 + 0.05,
+    prevZ: 1,
+    colorIdx: Math.floor(Math.random() * 5)
+  }));
+
+  let pointer = { x: -999, y: -999, active: false };
+  let isWarping = false;
+  let warpSpeed = 1.0;
+  let rafId = 0;
+  let lastLabel = '';
+
+  const glyphs = [
+    {
+      code: 'S',
+      colorIdx: 0,
+      rows: [
+        '.#######.',
+        '#########',
+        '##.....##',
+        '##.......',
+        '##.......',
+        '.#######.',
+        '.#######.',
+        '.......##',
+        '.......##',
+        '.......##',
+        '##.....##',
+        '#########',
+        '.#######.'
+      ]
+    },
+    {
+      code: 'T',
+      colorIdx: 1,
+      rows: [
+        '#########',
+        '#########',
+        '...###...',
+        '...###...',
+        '...###...',
+        '...###...',
+        '...###...',
+        '...###...',
+        '...###...',
+        '...###...',
+        '...###...',
+        '...###...',
+        '...###...'
+      ]
+    },
+    {
+      code: 'E',
+      colorIdx: 2,
+      rows: [
+        '#########',
+        '#########',
+        '##.......',
+        '##.......',
+        '##.......',
+        '#######..',
+        '#######..',
+        '##.......',
+        '##.......',
+        '##.......',
+        '##.......',
+        '#########',
+        '#########'
+      ]
+    },
+    {
+      code: 'M',
+      colorIdx: 3,
+      rows: [
+        '##.......##',
+        '###.....###',
+        '####...####',
+        '##.##.##.##',
+        '##..###..##',
+        '##...#...##',
+        '##.......##',
+        '##.......##',
+        '##.......##',
+        '##.......##',
+        '##.......##',
+        '##.......##',
+        '##.......##'
+      ]
+    }
+  ];
+
+  function updateWarpLabel() {
+    if (!warpBtn) return;
+    const text = `Giữ để tăng tốc · x${warpSpeed.toFixed(1)}`;
+    if (text !== lastLabel) {
+      warpBtn.textContent = text;
+      lastLabel = text;
+    }
+    warpBtn.classList.toggle('is-warping', isWarping || warpSpeed > 2.0);
+    warpBtn.setAttribute('aria-pressed', String(isWarping));
+  }
+
+  function resetStar(star) {
+    star.x = (Math.random() - 0.5) * 2;
+    star.y = (Math.random() - 0.5) * 2;
+    star.z = 1;
+    star.prevZ = 1;
+    star.colorIdx = Math.floor(Math.random() * 5);
+  }
+
+  function drawFrame(stepStars) {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const rect = canvas.getBoundingClientRect();
     const cssWidth = Math.max(320, Math.round(rect.width || 640));
@@ -137,10 +253,11 @@ function initHeroHalftoneCanvas(canvas) {
     }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    const bgSurface = readToken('--bg-surface', '#FFFFFF');
-    const borderCol = readToken('--border-color', '#E5E3DC');
-    const textMain = readToken('--text-main', '#18191B');
-    const textMuted = readToken('--text-muted', '#5C6066');
+    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+    const bgSurface = isDark ? '#070B14' : readToken('--bg-surface', '#FFFFFF');
+    const borderCol = isDark ? 'rgba(91, 140, 255, 0.14)' : readToken('--border-color', '#E2E5EE');
+    const textMain = readToken('--text-main', '#151821');
+    const textMuted = readToken('--text-muted', '#586070');
     const primary = readToken('--primary', '#1D5BFF');
     const stemColors = [
       readToken('--stem-s', '#10B981'),
@@ -149,7 +266,7 @@ function initHeroHalftoneCanvas(canvas) {
       readToken('--stem-m', '#8B5CF6')
     ];
 
-    // Nền bản vẽ kỹ thuật
+    // Nền không gian / bản vẽ sáng mịn
     ctx.fillStyle = bgSurface;
     ctx.fillRect(0, 0, cssWidth, cssHeight);
 
@@ -168,93 +285,65 @@ function initHeroHalftoneCanvas(canvas) {
     }
     ctx.stroke();
 
-    // Đường chân trời & nhãn tọa độ kỹ thuật
+    // Trường sao Starfield Warp tỏa từ tâm
+    const centerXCanvas = cssWidth / 2;
+    const centerYCanvas = cssHeight / 2;
+    const fov = Math.min(cssWidth, cssHeight) * 0.62;
+    const speedNorm = Math.max(0, Math.min(1, (warpSpeed - 1) / 11));
+
+    for (let i = 0; i < stars.length; i += 1) {
+      const st = stars[i];
+      st.prevZ = st.z;
+      if (stepStars) {
+        st.z -= 0.0028 * warpSpeed;
+        if (st.z <= 0.03) {
+          resetStar(st);
+          continue;
+        }
+      }
+      const sx = centerXCanvas + (st.x / st.z) * fov;
+      const sy = centerYCanvas + (st.y / st.z) * fov;
+      if (sx < -20 || sx > cssWidth + 20 || sy < -20 || sy > cssHeight + 20) {
+        if (stepStars) resetStar(st);
+        continue;
+      }
+
+      const depthAlpha = Math.max(0.18, Math.min(0.92, 1 - st.z));
+      const starColor = st.colorIdx < 4 ? stemColors[st.colorIdx] : primary;
+
+      if (warpSpeed > 1.6) {
+        const tailZ = Math.min(1, st.prevZ + 0.014 * warpSpeed);
+        const px = centerXCanvas + (st.x / tailZ) * fov;
+        const py = centerYCanvas + (st.y / tailZ) * fov;
+        ctx.save();
+        ctx.globalAlpha = isDark ? depthAlpha * 0.9 : depthAlpha * 0.55;
+        ctx.strokeStyle = starColor;
+        ctx.lineWidth = Math.max(1, (1 - st.z) * (1.5 + speedNorm * 1.6));
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(px, py);
+        ctx.lineTo(sx, sy);
+        ctx.stroke();
+        ctx.restore();
+      } else {
+        const radius = Math.max(0.8, (1 - st.z) * 2.1);
+        ctx.save();
+        ctx.globalAlpha = isDark ? depthAlpha * 0.85 : depthAlpha * 0.42;
+        ctx.fillStyle = starColor;
+        ctx.beginPath();
+        ctx.arc(sx, sy, radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    // Đường chân trời kỹ thuật
     const baseLineY = cssHeight - 34;
     ctx.strokeStyle = borderCol;
     ctx.beginPath();
     ctx.moveTo(18, baseLineY + 0.5);
     ctx.lineTo(cssWidth - 18, baseLineY + 0.5);
     ctx.stroke();
-
-    // Ma trận điểm ảnh Halftone tạo thành chữ S - T - E - M (mỗi chữ 13 hàng)
-    const glyphs = [
-      {
-        code: 'S',
-        color: stemColors[0],
-        rows: [
-          '.#######.',
-          '#########',
-          '##.....##',
-          '##.......',
-          '##.......',
-          '.#######.',
-          '.#######.',
-          '.......##',
-          '.......##',
-          '.......##',
-          '##.....##',
-          '#########',
-          '.#######.'
-        ]
-      },
-      {
-        code: 'T',
-        color: stemColors[1],
-        rows: [
-          '#########',
-          '#########',
-          '...###...',
-          '...###...',
-          '...###...',
-          '...###...',
-          '...###...',
-          '...###...',
-          '...###...',
-          '...###...',
-          '...###...',
-          '...###...',
-          '...###...'
-        ]
-      },
-      {
-        code: 'E',
-        color: stemColors[2],
-        rows: [
-          '#########',
-          '#########',
-          '##.......',
-          '##.......',
-          '##.......',
-          '#######..',
-          '#######..',
-          '##.......',
-          '##.......',
-          '##.......',
-          '##.......',
-          '#########',
-          '#########'
-        ]
-      },
-      {
-        code: 'M',
-        color: stemColors[3],
-        rows: [
-          '##.......##',
-          '###.....###',
-          '####...####',
-          '##.##.##.##',
-          '##..###..##',
-          '##...#...##',
-          '##.......##',
-          '##.......##',
-          '##.......##',
-          '##.......##',
-          '##.......##',
-          '##.......##',
-          '##.......##'
-        ]
-      }
-    ];
 
     const letterGapCols = 2;
     const totalRows = glyphs[0].rows.length;
@@ -273,12 +362,17 @@ function initHeroHalftoneCanvas(canvas) {
     let colOffset = 0;
     const markers = [];
 
+    // Quầng sáng nhẹ sau chữ STEM (mạnh hơn khi đang Warp)
+    ctx.save();
+    ctx.shadowBlur = isDark ? 8 + speedNorm * 14 : 3 + speedNorm * 8;
+
     glyphs.forEach((glyph) => {
+      const glyphColor = stemColors[glyph.colorIdx];
       const glyphCols = glyph.rows[0].length;
       const centerX = Math.round(startX + (colOffset + glyphCols / 2) * cell);
       markers.push({
         code: glyph.code,
-        color: glyph.color,
+        color: glyphColor,
         x: centerX,
         topY: startY
       });
@@ -303,13 +397,17 @@ function initHeroHalftoneCanvas(canvas) {
           }
 
           if (r < 3) {
-            ctx.fillStyle = glyph.color;
+            ctx.fillStyle = glyphColor;
+            ctx.shadowColor = glyphColor;
           } else if (r < 6) {
             ctx.fillStyle = primary;
+            ctx.shadowColor = primary;
           } else if (r < 10) {
             ctx.fillStyle = textMain;
+            ctx.shadowColor = isDark ? primary : 'transparent';
           } else {
             ctx.fillStyle = textMuted;
+            ctx.shadowColor = 'transparent';
           }
 
           const half = dotSize / 2;
@@ -319,6 +417,7 @@ function initHeroHalftoneCanvas(canvas) {
 
       colOffset += glyphCols + letterGapCols;
     });
+    ctx.restore();
 
     // 4 cọc tiêu đánh dấu 4 chữ S - T - E - M phía trên khối ma trận
     ctx.font = '700 11px "JetBrains Mono", Consolas, monospace';
@@ -348,9 +447,72 @@ function initHeroHalftoneCanvas(canvas) {
     ctx.fillStyle = textMuted;
     ctx.font = '600 10px "JetBrains Mono", Consolas, monospace';
     ctx.textAlign = 'left';
-    ctx.fillText('STEM · HALFTONE MATRIX // S-T-E-M', 20, 18);
+    ctx.fillText(`STEM · STARFIELD WARP // x${warpSpeed.toFixed(1)}`, 20, 18);
     ctx.textAlign = 'right';
-    ctx.fillText('GRID 1PX · 1440', cssWidth - 20, cssHeight - 14);
+    ctx.fillText(isWarping ? 'WARP DRIVE ACTIVE' : 'CRUISE · S-T-E-M', cssWidth - 20, cssHeight - 14);
+  }
+
+  function tick() {
+    const prefersReduced = Boolean(reducedMotionQuery && reducedMotionQuery.matches);
+    const targetSpeed = isWarping ? 12.0 : 1.0;
+    warpSpeed += (targetSpeed - warpSpeed) * 0.08;
+    if (!isWarping && Math.abs(warpSpeed - 1.0) < 0.03) {
+      warpSpeed = 1.0;
+    }
+    updateWarpLabel();
+    drawFrame(!prefersReduced);
+
+    if (!prefersReduced && !document.hidden) {
+      rafId = window.requestAnimationFrame(tick);
+    } else {
+      rafId = 0;
+    }
+  }
+
+  function startLoop() {
+    if (rafId) return;
+    const prefersReduced = Boolean(reducedMotionQuery && reducedMotionQuery.matches);
+    if (prefersReduced) {
+      warpSpeed = 1.0;
+      updateWarpLabel();
+      drawFrame(false);
+      return;
+    }
+    rafId = window.requestAnimationFrame(tick);
+  }
+
+  function setWarp(active) {
+    isWarping = active;
+    if (reducedMotionQuery && reducedMotionQuery.matches) {
+      warpSpeed = active ? 12.0 : 1.0;
+      updateWarpLabel();
+      drawFrame(false);
+      return;
+    }
+    startLoop();
+  }
+
+  if (warpBtn) {
+    warpBtn.addEventListener('pointerdown', (event) => {
+      event.preventDefault();
+      setWarp(true);
+    });
+    const releaseWarp = () => setWarp(false);
+    warpBtn.addEventListener('pointerup', releaseWarp);
+    warpBtn.addEventListener('pointerleave', releaseWarp);
+    warpBtn.addEventListener('pointercancel', releaseWarp);
+    warpBtn.addEventListener('blur', releaseWarp);
+    warpBtn.addEventListener('keydown', (event) => {
+      if (event.key === ' ' || event.key === 'Enter') {
+        event.preventDefault();
+        setWarp(true);
+      }
+    });
+    warpBtn.addEventListener('keyup', (event) => {
+      if (event.key === ' ' || event.key === 'Enter') {
+        setWarp(false);
+      }
+    });
   }
 
   canvas.addEventListener('mousemove', (event) => {
@@ -360,18 +522,30 @@ function initHeroHalftoneCanvas(canvas) {
       y: event.clientY - rect.top,
       active: true
     };
-    window.requestAnimationFrame(draw);
+    if (!rafId) drawFrame(false);
   });
 
   canvas.addEventListener('mouseleave', () => {
     pointer.active = false;
-    window.requestAnimationFrame(draw);
+    if (!rafId) drawFrame(false);
   });
 
-  window.addEventListener('resize', () => window.requestAnimationFrame(draw));
-  document.addEventListener('themechange', () => window.requestAnimationFrame(draw));
+  window.addEventListener('resize', () => {
+    if (!rafId) drawFrame(false);
+  });
+  document.addEventListener('themechange', () => {
+    if (!rafId) drawFrame(false);
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && rafId) {
+      window.cancelAnimationFrame(rafId);
+      rafId = 0;
+    } else if (!document.hidden) {
+      startLoop();
+    }
+  });
 
-  draw();
+  startLoop();
 }
 
 /* =====================================================================
