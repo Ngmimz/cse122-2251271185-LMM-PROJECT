@@ -22,13 +22,16 @@ const session = initApp({
   activeNav: 'student-project'
 });
 
+const CORE_SUBJECT_IDS = new Set(['sub_s', 'sub_t', 'sub_e', 'sub_m']);
+
 const projectState = {
   projects: [],
   tasks: [],
+  subjects: [],
   subjectsMap: new Map(),
   usersMap: new Map(),
   selectedProjectId: '',
-  activeSubjectFilter: null // null | 'sub_s' | 'sub_t' | 'sub_e' | 'sub_m'
+  activeSubjectFilter: null // null | 'sub_s' | 'sub_t' | 'sub_e' | 'sub_m' | extra subjectId
 };
 
 const els = {
@@ -48,6 +51,76 @@ const els = {
 function truncateSvgTitle(title, maxLen = 20) {
   const clean = String(title || 'Dự án STEM').trim();
   return clean.length > maxLen ? `${clean.slice(0, maxLen - 1)}…` : clean;
+}
+
+function sanitizeCssColor(color) {
+  const raw = String(color || '').trim();
+  if (/^#[0-9a-fA-F]{3,8}$/.test(raw) || /^(rgb|hsl)a?\([\d\s.,%+-]+\)$/.test(raw)) {
+    return raw;
+  }
+  return '';
+}
+
+function toggleSubjectFilter(subjectId) {
+  if (!subjectId) return;
+  projectState.activeSubjectFilter =
+    projectState.activeSubjectFilter === subjectId ? null : subjectId;
+  syncSvgVisualState();
+  renderTasksTable();
+}
+
+/* ---------- Thanh nút lọc cho các phân môn mở rộng ngoài S-T-E-M ---------- */
+function renderExtraSubjectFilters() {
+  if (!els.svg || !els.svg.parentElement) return;
+
+  const projectTasks = projectState.tasks.filter(
+    (t) => t.projectId === projectState.selectedProjectId
+  );
+  const taskSubjectIds = new Set(projectTasks.map((t) => t.subjectId).filter(Boolean));
+  const extraSubjects = projectState.subjects.filter(
+    (s) => !CORE_SUBJECT_IDS.has(s.id) && (s.status !== 'disabled' || taskSubjectIds.has(s.id))
+  );
+
+  let container = document.getElementById('extra-subject-filters');
+  if (!extraSubjects.length) {
+    if (container) {
+      container.hidden = true;
+      container.innerHTML = '';
+    }
+    return;
+  }
+
+  if (!container) {
+    container = document.createElement('div');
+    container.id = 'extra-subject-filters';
+    container.className = 'st-extra-subjects';
+    container.setAttribute('role', 'group');
+    container.setAttribute('aria-label', 'Lọc nhiệm vụ theo phân môn mở rộng');
+    els.svg.insertAdjacentElement('afterend', container);
+    container.addEventListener('click', (event) => {
+      const btn = event.target.closest('button[data-subject]');
+      if (!btn) return;
+      toggleSubjectFilter(btn.dataset.subject);
+    });
+  }
+
+  container.hidden = false;
+  container.innerHTML = extraSubjects
+    .map((s) => {
+      const dotColor = sanitizeCssColor(s.color) || 'var(--primary)';
+      const code = escapeHTML(s.code || s.id);
+      const name = escapeHTML(s.name || s.code || s.id);
+      return `
+        <button
+          type="button"
+          class="st-extra-subject-pill"
+          data-subject="${escapeHTML(s.id)}"
+          aria-pressed="false">
+          <span class="st-extra-subject-dot" style="background:${dotColor}" aria-hidden="true"></span>
+          <span>${code} – ${name}</span>
+        </button>`;
+    })
+    .join('');
 }
 
 /* ---------- Đồng bộ trạng thái trực quan trên sơ đồ SVG ---------- */
@@ -72,9 +145,21 @@ function syncSvgVisualState() {
     line.classList.toggle('is-dim', isDimmed);
   });
 
+  const extraBox = document.getElementById('extra-subject-filters');
+  if (extraBox) {
+    extraBox.querySelectorAll('button[data-subject]').forEach((btn) => {
+      const subId = btn.dataset.subject;
+      const isSelected = activeSub === subId;
+      const isDimmed = Boolean(activeSub && !isSelected);
+      btn.classList.toggle('is-active', isSelected);
+      btn.classList.toggle('is-dim', isDimmed);
+      btn.setAttribute('aria-pressed', String(isSelected));
+    });
+  }
+
   if (els.svgFilterNote) {
     if (!activeSub) {
-      els.svgFilterNote.textContent = 'Đang hiển thị nhiệm vụ của tất cả 4 phân môn S – T – E – M.';
+      els.svgFilterNote.textContent = 'Đang hiển thị nhiệm vụ của tất cả các phân môn.';
     } else {
       const subj = projectState.subjectsMap.get(activeSub);
       const label = subj ? `${subj.code} – ${subj.name}` : activeSub;
@@ -263,26 +348,19 @@ function bindProjectEvents() {
       projectState.activeSubjectFilter = null;
       const selected = projectState.projects.find((p) => p.id === projectState.selectedProjectId) || null;
       renderProjectHeader(selected);
+      renderExtraSubjectFilters();
       syncSvgVisualState();
       renderTasksTable();
     });
   }
 
   if (els.svg) {
-    const toggleSubject = (subjectId) => {
-      if (!subjectId) return;
-      projectState.activeSubjectFilter =
-        projectState.activeSubjectFilter === subjectId ? null : subjectId;
-      syncSvgVisualState();
-      renderTasksTable();
-    };
-
     els.svg.querySelectorAll('.st-svg-node').forEach((node) => {
-      node.addEventListener('click', () => toggleSubject(node.dataset.subject));
+      node.addEventListener('click', () => toggleSubjectFilter(node.dataset.subject));
       node.addEventListener('keydown', (event) => {
         if (event.key === 'Enter' || event.key === ' ') {
           event.preventDefault();
-          toggleSubject(node.dataset.subject);
+          toggleSubjectFilter(node.dataset.subject);
         }
       });
     });
@@ -328,6 +406,7 @@ async function loadProjectsData() {
       getAll('users')
     ]);
 
+    projectState.subjects = subjects;
     projectState.subjectsMap = new Map(subjects.map((s) => [s.id, s]));
     projectState.usersMap = new Map(users.map((u) => [u.id, u]));
 
@@ -373,6 +452,7 @@ async function loadProjectsData() {
     }
 
     renderProjectHeader(preferred);
+    renderExtraSubjectFilters();
     syncSvgVisualState();
     renderTasksTable();
   } catch (error) {

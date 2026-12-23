@@ -87,11 +87,33 @@ function readToken(name, fallback) {
 }
 
 /* ---------- Vẽ biểu đồ vòng tròn tiến độ bằng HTML5 Canvas 2D ---------- */
+const STEM_TOKEN_VARS = {
+  S: '--stem-s',
+  T: '--stem-t',
+  E: '--stem-e',
+  M: '--stem-m'
+};
+
+const DEFAULT_SUBJECT_SEGMENTS = [
+  { id: 'sub_s', code: 'S', name: 'Khoa học', color: '', count: 0 },
+  { id: 'sub_t', code: 'T', name: 'Công nghệ', color: '', count: 0 },
+  { id: 'sub_e', code: 'E', name: 'Kỹ thuật', color: '', count: 0 },
+  { id: 'sub_m', code: 'M', name: 'Toán học', color: '', count: 0 }
+];
+
+function sanitizeCssColor(color) {
+  const raw = String(color || '').trim();
+  if (/^#[0-9a-fA-F]{3,8}$/.test(raw) || /^(rgb|hsl)a?\([\d\s.,%+-]+\)$/.test(raw)) {
+    return raw;
+  }
+  return '';
+}
+
 let latestChartMetrics = {
   percent: 0,
   completedCount: 0,
   totalCount: 0,
-  byCode: { S: 0, T: 0, E: 0, M: 0 }
+  subjectSegments: DEFAULT_SUBJECT_SEGMENTS
 };
 
 function drawProgressCanvas(metrics = latestChartMetrics) {
@@ -139,20 +161,27 @@ function drawProgressCanvas(metrics = latestChartMetrics) {
   const startAngle = -Math.PI / 2;
   const pct = Math.max(0, Math.min(100, Number(metrics.percent) || 0));
 
-  // Vòng ngoài: phân đoạn đóng góp của 4 môn S-T-E-M trong các nhiệm vụ đã hoàn thành
-  const completedByCode = metrics.byCode || { S: 0, T: 0, E: 0, M: 0 };
-  const sumCode = Object.values(completedByCode).reduce((acc, v) => acc + v, 0);
+  // Vòng ngoài: phân đoạn đóng góp của các phân môn (S-T-E-M & phân môn mở rộng) trong nhiệm vụ đã hoàn thành
+  const segments =
+    Array.isArray(metrics.subjectSegments) && metrics.subjectSegments.length
+      ? metrics.subjectSegments
+      : DEFAULT_SUBJECT_SEGMENTS.map((seg) => ({
+          ...seg,
+          count: Number((metrics.byCode && metrics.byCode[seg.code]) || 0)
+        }));
+  const sumCount = segments.reduce((acc, seg) => acc + (Number(seg.count) || 0), 0);
 
-  if (pct > 0 && sumCode > 0) {
+  if (pct > 0 && sumCount > 0) {
     const totalArc = (pct / 100) * Math.PI * 2;
     let cursor = startAngle;
-    ['S', 'T', 'E', 'M'].forEach((code) => {
-      const count = completedByCode[code] || 0;
+    segments.forEach((seg) => {
+      const count = Number(seg.count) || 0;
       if (count <= 0) return;
-      const segAngle = (count / sumCode) * totalArc;
+      const segAngle = (count / sumCount) * totalArc;
+      const segColor = stemPalette[seg.code] || sanitizeCssColor(seg.color) || primary;
       ctx.beginPath();
       ctx.arc(cx, cy, outerRadius, cursor, cursor + segAngle);
-      ctx.strokeStyle = stemPalette[code];
+      ctx.strokeStyle = segColor;
       ctx.lineWidth = outerWidth;
       ctx.lineCap = 'butt';
       ctx.stroke();
@@ -199,8 +228,8 @@ function drawProgressCanvas(metrics = latestChartMetrics) {
   );
 }
 
-/* ---------- Chú thích 4 màu S-T-E-M dưới biểu đồ tiến độ ---------- */
-function renderProgressLegend(byCode) {
+/* ---------- Chú thích màu phân môn dưới biểu đồ tiến độ ---------- */
+function renderProgressLegend(subjectSegments) {
   const progressBody = document.querySelector('.st-progress-body');
   if (!progressBody) return;
   let legend = progressBody.querySelector('.st-progress-legend');
@@ -209,17 +238,19 @@ function renderProgressLegend(byCode) {
     legend.className = 'st-progress-legend';
     progressBody.appendChild(legend);
   }
-  const items = [
-    { code: 'S', label: 'Khoa học', color: 'var(--stem-s)' },
-    { code: 'T', label: 'Công nghệ', color: 'var(--stem-t)' },
-    { code: 'E', label: 'Kỹ thuật', color: 'var(--stem-e)' },
-    { code: 'M', label: 'Toán học', color: 'var(--stem-m)' }
-  ];
+  const items =
+    Array.isArray(subjectSegments) && subjectSegments.length
+      ? subjectSegments
+      : DEFAULT_SUBJECT_SEGMENTS;
   legend.innerHTML = items
-    .map(
-      (it) =>
-        `<span><i style="background:${it.color}"></i>${escapeHTML(it.code)}: ${Number(byCode[it.code] || 0)}</span>`
-    )
+    .map((it) => {
+      const tokenVar = STEM_TOKEN_VARS[it.code];
+      const bg = tokenVar
+        ? `var(${tokenVar})`
+        : sanitizeCssColor(it.color) || 'var(--primary)';
+      const title = escapeHTML(it.name || it.code);
+      return `<span title="${title}"><i style="background:${bg}"></i>${escapeHTML(it.code)}: ${Number(it.count || 0)}</span>`;
+    })
     .join('');
 }
 
@@ -373,7 +404,6 @@ async function loadDashboardData() {
       getAll('subjects')
     ]);
 
-    const subjectCodeMap = new Map(subjects.map((s) => [s.id, s.code]));
     const activeProjectIds = new Set(
       projects.filter((p) => p.status !== 'archived' && p.status !== 'pending').map((p) => p.id)
     );
@@ -410,19 +440,32 @@ async function loadDashboardData() {
     if (statChallengesEl) statChallengesEl.textContent = String(solvedChallengeIds.size);
     if (statScoreEl) statScoreEl.textContent = String(totalScore);
 
-    // Tính % tiến độ & phân bổ hoàn thành theo 4 môn S-T-E-M
+    // Tính % tiến độ & phân bổ hoàn thành theo danh sách phân môn động (S-T-E-M + phân môn mở rộng)
     const totalCount = myTasks.length;
     const completedCount = myCompletedTasks.length;
     const percent = totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
 
-    const byCode = { S: 0, T: 0, E: 0, M: 0 };
+    const completedBySubjectId = new Map();
     myCompletedTasks.forEach((t) => {
-      const code = subjectCodeMap.get(t.subjectId);
-      if (code && code in byCode) byCode[code] += 1;
+      if (!t.subjectId) return;
+      completedBySubjectId.set(t.subjectId, (completedBySubjectId.get(t.subjectId) || 0) + 1);
     });
 
-    drawProgressCanvas({ percent, completedCount, totalCount, byCode });
-    renderProgressLegend(byCode);
+    const visibleSubjects = subjects.filter(
+      (s) => s.status !== 'disabled' || (completedBySubjectId.get(s.id) || 0) > 0
+    );
+    const subjectSegments = visibleSubjects.length
+      ? visibleSubjects.map((s) => ({
+          id: s.id,
+          code: s.code || s.id,
+          name: s.name || s.code || s.id,
+          color: s.color || '',
+          count: completedBySubjectId.get(s.id) || 0
+        }))
+      : DEFAULT_SUBJECT_SEGMENTS;
+
+    drawProgressCanvas({ percent, completedCount, totalCount, subjectSegments });
+    renderProgressLegend(subjectSegments);
 
     if (captionEl) {
       captionEl.textContent = totalCount > 0
@@ -466,7 +509,7 @@ async function loadDashboardData() {
       percent: 0,
       completedCount: 0,
       totalCount: 0,
-      byCode: { S: 0, T: 0, E: 0, M: 0 }
+      subjectSegments: DEFAULT_SUBJECT_SEGMENTS
     });
     if (stateContainer) {
       stateContainer.hidden = false;

@@ -51,15 +51,15 @@ Mở sẵn 3 tệp sau trong VS Code và thuyết minh theo đúng tên hàm & s
 - **`handleTimeout()` (dòng 366–385):** Gọi `stopCountdown()` (`clearInterval`), khóa cứng `#challenge-fieldset.disabled = true`, đổi nhãn trạng thái sang **Hết giờ** (`.badge-rejected`) và hiện nút **Thử lại** nằm ngoài `fieldset` để học sinh làm lại từ Bước 1.
 
 ### 2. Vẽ biểu đồ vòng tròn tiến độ Canvas 2D (`js/modules/student-dashboard.js`)
-- **`drawProgressCanvas(metrics)` (dòng 97–200):**
-  - Xử lý màn hình sắc nét Retina bằng `const dpr = Math.min(window.devicePixelRatio || 1, 2)` và `ctx.setTransform(dpr, 0, 0, dpr, 0, 0)` (dòng 104–110).
-  - Đọc trực tiếp biến màu CSS `:root` qua `readToken('--stem-s/t/e/m')` và `--primary` (dòng 120–130), đồng thời lắng nghe sự kiện `themechange` (dòng 486) để tự vẽ lại khi bật/tắt Dark Mode.
-  - Vẽ vòng cung ngoài phân đoạn theo số nhiệm vụ đã hoàn thành của từng phân môn `S – T – E – M` (dòng 146–161) và vẽ con số phần trăm ở tâm bằng font `JetBrains Mono` (dòng 187–199).
+- **`drawProgressCanvas(metrics)` (dòng 119–229):**
+  - Xử lý màn hình sắc nét Retina bằng `const dpr = Math.min(window.devicePixelRatio || 1, 2)` và `ctx.setTransform(dpr, 0, 0, dpr, 0, 0)` (dòng 126–132).
+  - Đọc trực tiếp biến màu CSS `:root` qua `readToken('--stem-s/t/e/m')` và `--primary` (dòng 142–152), đồng thời lắng nghe sự kiện `themechange` (dòng 529) để tự vẽ lại khi bật/tắt Dark Mode.
+  - Vẽ vòng cung ngoài phân đoạn theo danh sách phân môn động (`S – T – E – M` và phân môn mở rộng do Admin thêm, dòng 174–190) và vẽ con số phần trăm ở tâm bằng font `JetBrains Mono` (dòng 215–228).
 
 ### 3. Tương tác Sơ đồ SVG Liên môn & Cập nhật `tasks` (`js/modules/student-project.js`)
-- **`bindProjectEvents()` (dòng 259–307):** Gắn đồng thời sự kiện `click` và bàn phím `Enter` / `Space` cho 4 nút `.st-svg-node` (`#node-s`, `#node-t`, `#node-e`, `#node-m`), đọc thuộc tính `node.dataset.subject` để bật/tắt `projectState.activeSubjectFilter`.
-- **`syncSvgVisualState()` (dòng 54–84):** Đồng bộ class `.is-active` / `.is-dim` và `aria-pressed` trên cả nút SVG lẫn đường nối `.st-svg-links line`, cập nhật dòng chú thích `#svg-filter-note`.
-- **`handleTaskToggle(taskId, checked, checkboxEl)` (dòng 218–256):** Kiểm tra quyền sở hữu nhiệm vụ và trạng thái dự án đang mở, sau đó gọi `await update('tasks', taskId, { status: checked ? 'completed' : 'in_progress' })` qua `js/api.js` (tự ghi lên JSON Server nếu bật hoặc fallback LocalStorage), rồi vẽ lại bảng và hiện Toast xác nhận.
+- **`bindProjectEvents()` (dòng 344–385):** Gắn đồng thời sự kiện `click` và bàn phím `Enter` / `Space` cho 4 nút `.st-svg-node` (`#node-s`, `#node-t`, `#node-e`, `#node-m`), đọc thuộc tính `node.dataset.subject` để bật/tắt `projectState.activeSubjectFilter` (đồng bộ cùng thanh phân môn mở rộng `renderExtraSubjectFilters()` dòng 73–124).
+- **`syncSvgVisualState()` (dòng 127–169):** Đồng bộ class `.is-active` / `.is-dim` và `aria-pressed` trên cả nút SVG, đường nối `.st-svg-links line` và các nút phân môn mở rộng, cập nhật dòng chú thích `#svg-filter-note`.
+- **`handleTaskToggle(taskId, checked, checkboxEl)` (dòng 303–341):** Kiểm tra quyền sở hữu nhiệm vụ và trạng thái dự án đang mở, sau đó gọi `await update('tasks', taskId, { status: checked ? 'completed' : 'in_progress' })` qua `js/api.js` (tự ghi lên JSON Server nếu bật hoặc fallback LocalStorage), rồi vẽ lại bảng và hiện Toast xác nhận.
 
 ---
 
