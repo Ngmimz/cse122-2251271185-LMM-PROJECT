@@ -210,6 +210,23 @@ body:not(.auth-page) > .app-footer nav a:hover {
   padding: 0;
 }
 
+/* Tên người dùng dài thì rút gọn bằng dấu … thay vì đẩy tràn thanh đầu trang */
+body:not(.auth-page) > .app-header nav,
+.st-nav-list,
+.st-nav-list li {
+  min-width: 0;
+}
+.st-nav-list li:not(:has(.btn-primary)) {
+  flex-shrink: 0;
+}
+.st-nav-list .btn-primary {
+  display: block;
+  overflow: hidden;
+  padding-block: 0;
+  line-height: 38px;
+  text-overflow: ellipsis;
+}
+
 .st-hero {
   display: grid;
   grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
@@ -293,14 +310,16 @@ body:not(.auth-page) > .app-footer nav a:hover {
   font-size: 0.84rem;
   user-select: none;
   -webkit-user-select: none;
-  touch-action: manipulation;
+  -webkit-touch-callout: none;
+  touch-action: none; /* ngón tay xê dịch lúc đang giữ không bị tính là cuộn trang */
 }
 .st-warp-btn:hover:not(:disabled) {
   border-color: var(--primary);
   background: var(--primary-soft);
   color: var(--primary);
 }
-.st-warp-btn.is-warping {
+.st-warp-btn.is-warping,
+.st-warp-btn.is-warping:hover:not(:disabled) {
   border-color: var(--primary);
   background: var(--primary);
   color: var(--on-primary);
@@ -363,13 +382,13 @@ body:not(.auth-page) > .app-footer nav a:hover {
   border: 1px solid currentColor;
 }
 .st-subject-s { border-top-color: var(--stem-s); }
-.st-subject-s .st-subject-code { color: var(--stem-s); background: color-mix(in srgb, var(--stem-s) 12%, transparent); }
+.st-subject-s .st-subject-code { color: color-mix(in srgb, var(--stem-s) 54%, var(--text-main)); border-color: var(--stem-s); background: color-mix(in srgb, var(--stem-s) 12%, transparent); }
 .st-subject-t { border-top-color: var(--stem-t); }
-.st-subject-t .st-subject-code { color: var(--stem-t); background: color-mix(in srgb, var(--stem-t) 12%, transparent); }
+.st-subject-t .st-subject-code { color: color-mix(in srgb, var(--stem-t) 54%, var(--text-main)); border-color: var(--stem-t); background: color-mix(in srgb, var(--stem-t) 12%, transparent); }
 .st-subject-e { border-top-color: var(--stem-e); }
-.st-subject-e .st-subject-code { color: var(--stem-e); background: color-mix(in srgb, var(--stem-e) 12%, transparent); }
+.st-subject-e .st-subject-code { color: color-mix(in srgb, var(--stem-e) 54%, var(--text-main)); border-color: var(--stem-e); background: color-mix(in srgb, var(--stem-e) 12%, transparent); }
 .st-subject-m { border-top-color: var(--stem-m); }
-.st-subject-m .st-subject-code { color: var(--stem-m); background: color-mix(in srgb, var(--stem-m) 12%, transparent); }
+.st-subject-m .st-subject-code { color: color-mix(in srgb, var(--stem-m) 64%, var(--text-main)); border-color: var(--stem-m); background: color-mix(in srgb, var(--stem-m) 12%, transparent); }
 
 /* 4 thẻ truy cập nhanh theo vai trò */
 .st-role-card {
@@ -631,10 +650,10 @@ body.auth-page {
   color: var(--primary);
   background: var(--bg-surface);
 }
-.st-flashcard-tag[data-code="S"] { color: var(--stem-s); }
-.st-flashcard-tag[data-code="T"] { color: var(--stem-t); }
-.st-flashcard-tag[data-code="E"] { color: var(--stem-e); }
-.st-flashcard-tag[data-code="M"] { color: var(--stem-m); }
+.st-flashcard-tag[data-code="S"] { color: color-mix(in srgb, var(--stem-s) 54%, var(--text-main)); border-color: var(--stem-s); }
+.st-flashcard-tag[data-code="T"] { color: color-mix(in srgb, var(--stem-t) 54%, var(--text-main)); border-color: var(--stem-t); }
+.st-flashcard-tag[data-code="E"] { color: color-mix(in srgb, var(--stem-e) 54%, var(--text-main)); border-color: var(--stem-e); }
+.st-flashcard-tag[data-code="M"] { color: color-mix(in srgb, var(--stem-m) 64%, var(--text-main)); border-color: var(--stem-m); }
 
 .st-flashcard-text {
   margin: auto 0;
@@ -761,10 +780,10 @@ body.auth-page {
   font-size: 0.78rem;
   font-weight: 600;
 }
-.st-subject-pill[data-code="S"] { color: var(--stem-s); border-color: var(--stem-s); }
-.st-subject-pill[data-code="T"] { color: var(--stem-t); border-color: var(--stem-t); }
-.st-subject-pill[data-code="E"] { color: var(--stem-e); border-color: var(--stem-e); }
-.st-subject-pill[data-code="M"] { color: var(--stem-m); border-color: var(--stem-m); }
+.st-subject-pill[data-code="S"] { color: color-mix(in srgb, var(--stem-s) 54%, var(--text-main)); border-color: var(--stem-s); }
+.st-subject-pill[data-code="T"] { color: color-mix(in srgb, var(--stem-t) 54%, var(--text-main)); border-color: var(--stem-t); }
+.st-subject-pill[data-code="E"] { color: color-mix(in srgb, var(--stem-e) 54%, var(--text-main)); border-color: var(--stem-e); }
+.st-subject-pill[data-code="M"] { color: color-mix(in srgb, var(--stem-m) 64%, var(--text-main)); border-color: var(--stem-m); }
 
 .st-timer-body {
   display: flex;
