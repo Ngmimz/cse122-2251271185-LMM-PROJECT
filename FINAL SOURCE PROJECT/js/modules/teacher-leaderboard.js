@@ -183,7 +183,11 @@ if (session) {
       return;
     }
     const headers = ['Hang', 'HoTen', 'Lop', 'MonNoiBat', 'DiemDuAn', 'DiemThuThach', 'BaiDatDiem', 'TongDiem'];
-    const csvEscape = (val) => `"${String(val ?? '').replace(/"/g, '""')}"`;
+    const csvEscape = (val) => {
+      const text = String(val ?? '');
+      const safe = /^[=+\-@\t\r]/.test(text) ? `'${text}` : text; // chặn Excel chạy công thức
+      return `"${safe.replace(/"/g, '""')}"`;
+    };
     const rows = state.filtered.map((r) => {
       const subj = state.subjectsById.get(r.subjectId);
       return [

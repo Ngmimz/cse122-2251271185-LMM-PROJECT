@@ -121,12 +121,12 @@ export function aggregateLeaderboard({
     const sid = sc.studentId;
     if (!sid) return;
     if (!rowsByStudent.has(sid)) {
-      const fallbackUser = users.find((u) => u.id === sid);
+      if (users.some((u) => u.id === sid)) return; // đã lưu trữ hoặc không còn là học sinh
       rowsByStudent.set(sid, {
         id: sid,
         studentId: sid,
-        studentName: fallbackUser?.fullName || fallbackUser?.username || sid,
-        classId: fallbackUser?.classId || 'Chung',
+        studentName: sid,
+        classId: 'Chung',
         totalScore: 0,
         projectScore: 0,
         challengeScore: 0,

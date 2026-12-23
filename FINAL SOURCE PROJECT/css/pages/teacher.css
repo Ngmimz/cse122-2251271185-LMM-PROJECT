@@ -371,6 +371,7 @@
 
 .tc-filter-tab {
   padding: 7px 13px;
+  font-family: inherit;
   font-size: 0.8125rem;
   font-weight: 500;
   color: var(--text-muted);

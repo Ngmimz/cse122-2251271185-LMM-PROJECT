@@ -156,7 +156,9 @@ if (session) {
               <div class="tc-inline-actions">
                 ${actionBtn}
                 ${
-                  !isArchived
+                  n.userId !== user.id && role !== 'admin'
+                    ? ''
+                    : !isArchived
                     ? `<button type="button" class="btn btn-ghost btn-sm" data-act="toggle-read">${isUnread ? 'Đánh dấu đã đọc' : 'Đánh dấu chưa đọc'}</button>
                        <button type="button" class="btn btn-ghost btn-sm" data-act="archive">Lưu trữ</button>`
                     : `<button type="button" class="btn btn-secondary btn-sm" data-act="restore">Khôi phục</button>
@@ -220,7 +222,8 @@ if (session) {
   }
 
   els.markAllBtn.addEventListener('click', async () => {
-    const unreadItems = getScopedItems().filter((n) => getEffStatus(n) === 'unread');
+    // "Đã đọc" là trạng thái của người nhận nên chỉ đổi thông báo của chính mình
+    const unreadItems = state.notifications.filter((n) => n.userId === user.id && getEffStatus(n) === 'unread');
     if (!unreadItems.length) {
       showToast('Không còn thông báo chưa đọc.', 'info');
       return;

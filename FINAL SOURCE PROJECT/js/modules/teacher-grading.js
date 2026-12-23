@@ -152,7 +152,7 @@ if (session) {
 
         <div class="form-group">
           <label for="grade-feedback">Nhận xét chi tiết gửi học sinh <span aria-hidden="true">*</span></label>
-          <textarea id="grade-feedback" class="form-control" rows="3" placeholder="Nêu ưu điểm, số liệu chính xác hoặc điểm cần cải thiện..." required>${escapeHTML(meta.feedback)}</textarea>
+          <textarea id="grade-feedback" class="form-control" rows="3" placeholder="Nêu ưu điểm, số liệu chính xác hoặc điểm cần cải thiện..." required>${escapeHTML(sub.status === 'pending' ? '' : meta.feedback)}</textarea>
         </div>
 
         <div class="form-actions">
@@ -292,7 +292,7 @@ if (session) {
           challenges: state.challenges,
           tasks: state.tasks
         });
-        const newRank = getStudentRank(ranked, sub.studentId) || 1;
+        const newRank = getStudentRank(ranked, sub.studentId) || 0;
         const studentScoreRows = state.scores.filter((sc) => sc.studentId === sub.studentId);
         await Promise.all(
           studentScoreRows.map((sc) => update('scores', sc.id, { rank: newRank }))
@@ -322,7 +322,7 @@ if (session) {
         modal.close();
         renderTable();
         showToast(
-          `Đã chấm ${finalScore}/100 điểm cho ${meta.studentName} (Hạng hiện tại: #${newRank}).`,
+          `Đã chấm ${finalScore}/100 điểm cho ${meta.studentName}${newRank ? ` (Hạng hiện tại: #${newRank})` : ''}.`,
           'success'
         );
       } catch (err) {
