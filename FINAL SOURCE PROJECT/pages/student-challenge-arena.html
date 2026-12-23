@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
   <link rel="icon" type="image/svg+xml" href="../assets/icons/favicon.svg">
-  <script>document.documentElement.setAttribute('data-theme', localStorage.getItem('stemquest_theme') === 'dark' ? 'dark' : 'light');</script>
+  <script>document.documentElement.setAttribute('data-theme', localStorage.getItem('stemquest_theme') === 'dark' ? 'dark' : 'light'); document.documentElement.setAttribute('data-font-size', localStorage.getItem('stemquest_font_size') || 'medium');</script>
   <link rel="stylesheet" href="../css/style.css">
   <link rel="stylesheet" href="../css/pages/student.css">
   <link rel="stylesheet" href="../css/responsive.css">
@@ -102,9 +102,11 @@
                 <div class="st-form-actions">
                   <button class="btn btn-secondary" type="button" id="next-step-btn">Bước tiếp theo</button>
                   <button class="btn btn-primary" type="submit" id="submit-challenge-btn" hidden>Nộp bài thử thách</button>
-                  <button class="btn btn-ghost" type="button" id="retry-challenge-btn" hidden>Thử lại</button>
                 </div>
               </fieldset>
+              <div class="st-form-actions">
+                <button class="btn btn-ghost" type="button" id="retry-challenge-btn" hidden>Thử lại</button>
+              </div>
             </form>
 
             <div id="challenge-result" class="st-result" aria-live="polite" hidden>

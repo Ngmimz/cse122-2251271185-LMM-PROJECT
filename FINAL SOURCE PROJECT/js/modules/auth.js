@@ -20,7 +20,8 @@ import {
   escapeHTML,
   isValidEmail,
   setFieldError,
-  showToast
+  showToast,
+  confirmDialog
 } from '../main.js';
 
 /* ---------- Tiện ích đọc biến màu CSS hiện hành ---------- */
@@ -43,6 +44,11 @@ function safeRedirectTarget(rawRedirect, fallbackRole) {
     if (resolved.pathname.endsWith('/login.html') || resolved.pathname.endsWith('/403.html')) {
       return defaultHref;
     }
+    // Trang của vai trò khác thì về Dashboard của mình, tránh rơi vào 403
+    const page = resolved.pathname.split('/').pop();
+    const owner = (/^(student|teacher|admin)-/.exec(page) || [])[1];
+    const allowed = !owner || owner === fallbackRole || (owner === 'teacher' && fallbackRole === 'admin');
+    if (!allowed || (page === 'notifications.html' && fallbackRole === 'guest')) return defaultHref;
     return resolved.pathname + resolved.search + resolved.hash;
   } catch {
     return defaultHref;
@@ -83,7 +89,10 @@ function syncLandingHeader() {
 
     const logoutBtn = document.getElementById('landing-logout-btn');
     if (logoutBtn) {
-      logoutBtn.addEventListener('click', () => logout());
+      logoutBtn.addEventListener('click', async () => {
+        const ok = await confirmDialog('Bạn có chắc muốn đăng xuất khỏi StemQuest?', { confirmText: 'Đăng xuất' });
+        if (ok) logout();
+      });
     }
 
     // Cập nhật nút CTA chính ở khu vực Hero theo vai trò đang đăng nhập

@@ -417,8 +417,8 @@ function navHref(key) {
   return pageUrl(page) + (hash ? `#${hash}` : '');
 }
 
-function renderSidebar(role, activeNav) {
-  const sections = role === 'guest' ? NAV.guest : [...NAV[role], COMMON_NAV];
+function renderSidebar(role, activeNav, user) {
+  const sections = user ? [...NAV[role], COMMON_NAV] : NAV.guest;
   return sections.map((section) => `
     <div class="sidebar-section">
       <div class="sidebar-title">${escapeHTML(section.section)}</div>
@@ -446,7 +446,7 @@ function renderHeader(user, role, activeNav, isPublic, pageTitle) {
       </nav>`
     : '';
   const right = user
-    ? `<a class="icon-btn" href="${pageUrl('notifications')}" aria-label="Thông báo" id="notify-btn">${ICONS.bell}</a>
+    ? `${role === 'guest' ? '' : `<a class="icon-btn" href="${pageUrl('notifications')}" aria-label="Thông báo" id="notify-btn">${ICONS.bell}</a>`}
        <a class="user-chip" href="${pageUrl('profile')}" title="${escapeHTML(user.fullName)} · ${escapeHTML(ROLE_LABELS[role])}">
          <span class="avatar">${escapeHTML(initials(user.fullName))}</span>
          <span class="user-name">${escapeHTML(user.fullName)}</span>
@@ -522,10 +522,11 @@ async function quickLogin(username) {
   }
 }
 
+const apiModeLabel = () => ({ server: 'JSON Server :3000', local: 'LocalStorage' })[getApiMode()] || 'Chưa xác định';
+
 function renderDemoBar() {
   const bar = document.createElement('div');
   bar.className = `demo-bar${isDemoBarEnabled() ? '' : ' hidden'}`;
-  const mode = getApiMode();
   bar.innerHTML = `
     <div class="demo-bar-panel hidden" id="demo-panel" role="region" aria-label="Bảng điều khiển demo">
       <h3>Đăng nhập nhanh</h3>
@@ -543,7 +544,7 @@ function renderDemoBar() {
       </div>
       <h3>Nguồn dữ liệu</h3>
       <div class="flex-between">
-        <span class="demo-mode">${mode === 'server' ? 'JSON Server :3000' : mode === 'local' ? 'LocalStorage' : 'Chưa xác định'}</span>
+        <span class="demo-mode">${apiModeLabel()}</span>
         <button type="button" class="btn btn-ghost" id="demo-reset">Nạp lại dữ liệu mẫu</button>
       </div>
     </div>
@@ -635,12 +636,15 @@ async function decorateAsync(user, role, main) {
   } catch {
     /* Không chặn trang nếu lỗi cấu hình */
   }
+  // Lúc dựng bảng DEMO chưa dò xong nguồn dữ liệu, giờ đã biết
+  const modeEl = document.querySelector('.demo-mode');
+  if (modeEl) modeEl.textContent = apiModeLabel();
   if (!user) return;
   try {
     const unread = await getAll('notifications', { userId: user.id, isRead: false });
     const btn = document.getElementById('notify-btn');
     if (btn && unread.length) {
-      btn.insertAdjacentHTML('beforeend', '<span class="dot" aria-hidden="true"></span>');
+      if (!btn.querySelector('.dot')) btn.insertAdjacentHTML('beforeend', '<span class="dot" aria-hidden="true"></span>');
       btn.setAttribute('aria-label', `Thông báo (${unread.length} chưa đọc)`);
     }
   } catch {
@@ -676,6 +680,11 @@ export function initApp({ allowedRoles = ROLES, pageTitle = '', activeNav = '', 
     return null;
   }
 
+  // Đăng xuất rồi bấm Quay lại: trình duyệt lấy trang cũ từ bộ nhớ, phải tải lại để kiểm tra quyền
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted && getCurrentUser()?.id !== user?.id) window.location.reload();
+  });
+
   if (pageTitle) document.title = `${pageTitle} · StemQuest`;
   const isPublic = layout === 'public' || !user;
   document.querySelectorAll('[data-nav]').forEach((link) => { link.href = navHref(link.dataset.nav); });
@@ -694,7 +703,7 @@ export function initApp({ allowedRoles = ROLES, pageTitle = '', activeNav = '', 
 
     const sidebar = shellSlot(shell, 'aside', 'app-sidebar');
     sidebar.setAttribute('aria-label', 'Điều hướng chính');
-    sidebar.innerHTML = `<nav>${renderSidebar(isPublic ? 'guest' : role, activeNav)}</nav>`;
+    sidebar.innerHTML = `<nav>${renderSidebar(isPublic ? 'guest' : role, activeNav, isPublic ? null : user)}</nav>`;
 
     const backdrop = document.createElement('div');
     backdrop.className = 'sidebar-backdrop';
