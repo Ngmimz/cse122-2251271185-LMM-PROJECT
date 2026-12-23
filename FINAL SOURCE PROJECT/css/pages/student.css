@@ -45,9 +45,9 @@
   font-size: 0.8rem;
   font-weight: 600;
   color: var(--text-muted);
-  padding: 0.15rem 0.5rem;
+  padding: 0.2rem 0.65rem;
   border: 1px solid var(--border-color);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-pill);
   background: var(--bg-subtle);
 }
 
@@ -60,13 +60,13 @@
 .badge-archived {
   display: inline-flex;
   align-items: center;
-  gap: 0.3rem;
-  padding: 0.12rem 0.5rem;
+  gap: 0.35rem;
+  padding: 0.16rem 0.65rem;
   font-size: 0.75rem;
   font-weight: 600;
   line-height: 1.5;
   border: 1px solid transparent;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-pill);
   white-space: nowrap;
 }
 .badge-success::before,
@@ -128,16 +128,28 @@
 }
 
 /* ---------- 2. Trang chủ Landing Page (index.html) ---------- */
+@keyframes stFadeUp {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
 body:not(.auth-page) > .app-header {
+  top: 0.75rem;
   min-height: var(--header-h);
+  width: calc(100% - 2rem);
+  max-width: 1200px;
+  margin: 0.85rem auto 0;
   justify-content: space-between;
-  padding: 0 max(1.25rem, calc((100% - 1200px) / 2));
+  padding: 0.35rem 1.25rem;
+  border: 1px solid color-mix(in srgb, var(--border-color) 85%, transparent);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow);
 }
 body:not(.auth-page) > .app-main {
   width: 100%;
   max-width: calc(1200px + 3rem);
   margin: 0 auto;
-  padding: 2rem 1.5rem 3rem;
+  padding: 1.5rem 1.5rem 3rem;
 }
 body:not(.auth-page) > .app-footer {
   align-items: center;
@@ -175,9 +187,9 @@ body:not(.auth-page) > .app-footer nav a:hover {
 .st-brand-mark {
   display: inline-grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
-  border-radius: var(--radius-sm);
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
   background: var(--primary);
   color: var(--on-primary);
   font-family: var(--font-mono);
@@ -198,45 +210,71 @@ body:not(.auth-page) > .app-footer nav a:hover {
   padding: 0;
 }
 
+/* Tên người dùng dài thì rút gọn bằng dấu … thay vì đẩy tràn thanh đầu trang */
+body:not(.auth-page) > .app-header nav,
+.st-nav-list,
+.st-nav-list li {
+  min-width: 0;
+}
+.st-nav-list li:not(:has(.btn-primary)) {
+  flex-shrink: 0;
+}
+.st-nav-list .btn-primary {
+  display: block;
+  overflow: hidden;
+  padding-block: 0;
+  line-height: 38px;
+  text-overflow: ellipsis;
+}
+
 .st-hero {
   display: grid;
   grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
-  gap: 2.5rem;
+  gap: 2.25rem;
   align-items: center;
-  padding: 1.25rem 0 2.75rem;
+  padding: 2.25rem 2.4rem;
   margin-bottom: 2.25rem;
-  border-bottom: 1px solid var(--border-color);
+  border: 1px solid var(--border-color);
+  border-radius: 28px;
+  background: var(--bg-surface);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+[data-theme="dark"] .st-hero {
+  background-color: #070B14;
+  background-image:
+    linear-gradient(to right, rgba(91, 140, 255, 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(91, 140, 255, 0.08) 1px, transparent 1px);
+  background-size: 28px 28px;
+  border-color: rgba(91, 140, 255, 0.22);
 }
 .st-eyebrow {
   display: inline-block;
-  margin: 0 0 0.75rem;
-  padding: 0.2rem 0.55rem;
+  margin: 0 0 0.85rem;
+  padding: 0.25rem 0.75rem;
   font-family: var(--font-mono);
-  font-size: 0.76rem;
+  font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.07em;
   text-transform: uppercase;
   color: var(--primary);
   background: var(--primary-soft);
   border: 1px solid color-mix(in srgb, var(--primary) 25%, var(--border-color));
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-pill);
+  animation: stFadeUp 0.45s var(--ease-smooth) both;
 }
 .st-hero h1 {
   margin: 0 0 1rem;
   font-size: 2.85rem;
   line-height: 1.13;
   letter-spacing: -0.03em;
+  animation: stFadeUp 0.55s var(--ease-smooth) 0.08s both;
 }
 .st-hero h1 span {
   display: block;
 }
 .st-tone-ivory {
-  display: inline-block !important;
-  padding: 0.04em 0.25em;
-  margin-bottom: 0.12em;
-  background: var(--text-main);
-  color: var(--bg-body);
-  border-radius: var(--radius-sm);
+  color: var(--text-main);
 }
 .st-tone-charcoal {
   color: var(--text-main);
@@ -247,46 +285,81 @@ body:not(.auth-page) > .app-footer nav a:hover {
 .st-lead {
   margin: 0 0 1.5rem;
   font-size: 1.04rem;
-  line-height: 1.6;
+  line-height: 1.65;
   color: var(--text-muted);
   max-width: 54ch;
+  animation: stFadeUp 0.55s var(--ease-smooth) 0.16s both;
 }
 .st-hero-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 0.65rem;
+  animation: stFadeUp 0.55s var(--ease-smooth) 0.24s both;
 }
 .st-hero-actions .btn {
   min-height: 42px;
-  padding: 0.55rem 1.15rem;
+  padding: 0.55rem 1.2rem;
+}
+.st-warp-btn {
+  background: color-mix(in srgb, var(--bg-surface) 75%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid color-mix(in srgb, var(--primary) 35%, var(--border-strong));
+  color: var(--text-main);
+  font-family: var(--font-mono);
+  font-size: 0.84rem;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: none; /* ngón tay xê dịch lúc đang giữ không bị tính là cuộn trang */
+}
+.st-warp-btn:hover:not(:disabled) {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+.st-warp-btn.is-warping,
+.st-warp-btn.is-warping:hover:not(:disabled) {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--on-primary);
+  box-shadow: 0 0 24px color-mix(in srgb, var(--primary) 55%, transparent);
+  transform: scale(0.98);
 }
 
 .st-hero-visual {
   position: relative;
   border: 1px solid var(--border-color);
-  border-radius: var(--radius);
-  background-color: var(--bg-surface);
-  background-image:
-    linear-gradient(to right, color-mix(in srgb, var(--border-color) 65%, transparent) 1px, transparent 1px),
-    linear-gradient(to bottom, color-mix(in srgb, var(--border-color) 65%, transparent) 1px, transparent 1px);
-  background-size: 24px 24px;
-  padding: 0.75rem;
+  border-radius: 24px;
+  background-color: var(--bg-subtle);
+  padding: 0.5rem;
   box-shadow: var(--shadow);
   overflow: hidden;
+}
+[data-theme="dark"] .st-hero-visual {
+  background-color: #070B14;
+  border-color: rgba(91, 140, 255, 0.28);
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.5);
 }
 #hero-matrix-canvas {
   display: block;
   width: 100%;
   height: auto;
   aspect-ratio: 640 / 420;
-  border-radius: var(--radius-sm);
+  border-radius: 18px;
 }
 
 /* 4 thẻ phân môn S - T - E - M */
 .st-subject {
-  border-top-width: 3px;
+  border-top-width: 4px;
+  border-radius: 20px;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
+}
+.st-subject:hover,
+.st-role-card:hover {
+  transform: translateY(-3px);
 }
 .st-subject .card-header {
   justify-content: flex-start;
@@ -300,27 +373,28 @@ body:not(.auth-page) > .app-footer nav a:hover {
 .st-subject-code {
   display: inline-grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
-  border-radius: var(--radius-sm);
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
   font-family: var(--font-mono);
   font-weight: 700;
   font-size: 0.95rem;
   border: 1px solid currentColor;
 }
 .st-subject-s { border-top-color: var(--stem-s); }
-.st-subject-s .st-subject-code { color: var(--stem-s); background: color-mix(in srgb, var(--stem-s) 12%, transparent); }
+.st-subject-s .st-subject-code { color: color-mix(in srgb, var(--stem-s) 54%, var(--text-main)); border-color: var(--stem-s); background: color-mix(in srgb, var(--stem-s) 12%, transparent); }
 .st-subject-t { border-top-color: var(--stem-t); }
-.st-subject-t .st-subject-code { color: var(--stem-t); background: color-mix(in srgb, var(--stem-t) 12%, transparent); }
+.st-subject-t .st-subject-code { color: color-mix(in srgb, var(--stem-t) 54%, var(--text-main)); border-color: var(--stem-t); background: color-mix(in srgb, var(--stem-t) 12%, transparent); }
 .st-subject-e { border-top-color: var(--stem-e); }
-.st-subject-e .st-subject-code { color: var(--stem-e); background: color-mix(in srgb, var(--stem-e) 12%, transparent); }
+.st-subject-e .st-subject-code { color: color-mix(in srgb, var(--stem-e) 54%, var(--text-main)); border-color: var(--stem-e); background: color-mix(in srgb, var(--stem-e) 12%, transparent); }
 .st-subject-m { border-top-color: var(--stem-m); }
-.st-subject-m .st-subject-code { color: var(--stem-m); background: color-mix(in srgb, var(--stem-m) 12%, transparent); }
+.st-subject-m .st-subject-code { color: color-mix(in srgb, var(--stem-m) 64%, var(--text-main)); border-color: var(--stem-m); background: color-mix(in srgb, var(--stem-m) 12%, transparent); }
 
 /* 4 thẻ truy cập nhanh theo vai trò */
 .st-role-card {
   display: flex;
   flex-direction: column;
+  border-radius: 20px;
 }
 .st-role-card .card-body {
   flex: 1;
@@ -400,15 +474,15 @@ body.auth-page {
   font-weight: 500;
 }
 .auth-demo {
-  padding: 1.35rem;
+  padding: 1.5rem;
   background: var(--bg-surface);
   border: 1px solid var(--border-color);
-  border-radius: var(--radius);
+  border-radius: 20px;
   box-shadow: var(--shadow);
 }
 .auth-demo .data-table {
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius);
+  border: 0;
+  border-radius: 14px;
 }
 .auth-fill-btn {
   min-height: 30px;
@@ -524,9 +598,9 @@ body.auth-page {
   width: 100%;
   min-height: 226px;
   transform-style: preserve-3d;
-  transition: transform 0.5s cubic-bezier(0.22, 0.61, 0.36, 1);
+  transition: transform 0.55s var(--ease-smooth);
   cursor: pointer;
-  border-radius: var(--radius);
+  border-radius: 22px;
 }
 .st-flashcard.is-flipped {
   transform: rotateY(180deg);
@@ -540,10 +614,11 @@ body.auth-page {
   flex-direction: column;
   justify-content: space-between;
   gap: 0.75rem;
-  padding: 1.2rem 1.25rem;
+  padding: 1.3rem 1.35rem;
   border: 1px solid var(--border-strong);
-  border-radius: var(--radius);
+  border-radius: 22px;
   background: var(--bg-surface);
+  box-shadow: var(--shadow);
 }
 .st-flashcard-front::after {
   content: 'Nhấn thẻ hoặc Enter / Space để xem giải thích →';
@@ -566,8 +641,8 @@ body.auth-page {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  padding: 0.15rem 0.55rem;
-  border-radius: var(--radius-sm);
+  padding: 0.18rem 0.65rem;
+  border-radius: var(--radius-pill);
   font-family: var(--font-mono);
   font-size: 0.78rem;
   font-weight: 700;
@@ -575,10 +650,10 @@ body.auth-page {
   color: var(--primary);
   background: var(--bg-surface);
 }
-.st-flashcard-tag[data-code="S"] { color: var(--stem-s); }
-.st-flashcard-tag[data-code="T"] { color: var(--stem-t); }
-.st-flashcard-tag[data-code="E"] { color: var(--stem-e); }
-.st-flashcard-tag[data-code="M"] { color: var(--stem-m); }
+.st-flashcard-tag[data-code="S"] { color: color-mix(in srgb, var(--stem-s) 54%, var(--text-main)); border-color: var(--stem-s); }
+.st-flashcard-tag[data-code="T"] { color: color-mix(in srgb, var(--stem-t) 54%, var(--text-main)); border-color: var(--stem-t); }
+.st-flashcard-tag[data-code="E"] { color: color-mix(in srgb, var(--stem-e) 54%, var(--text-main)); border-color: var(--stem-e); }
+.st-flashcard-tag[data-code="M"] { color: color-mix(in srgb, var(--stem-m) 64%, var(--text-main)); border-color: var(--stem-m); }
 
 .st-flashcard-text {
   margin: auto 0;
@@ -705,10 +780,10 @@ body.auth-page {
   font-size: 0.78rem;
   font-weight: 600;
 }
-.st-subject-pill[data-code="S"] { color: var(--stem-s); border-color: var(--stem-s); }
-.st-subject-pill[data-code="T"] { color: var(--stem-t); border-color: var(--stem-t); }
-.st-subject-pill[data-code="E"] { color: var(--stem-e); border-color: var(--stem-e); }
-.st-subject-pill[data-code="M"] { color: var(--stem-m); border-color: var(--stem-m); }
+.st-subject-pill[data-code="S"] { color: color-mix(in srgb, var(--stem-s) 54%, var(--text-main)); border-color: var(--stem-s); }
+.st-subject-pill[data-code="T"] { color: color-mix(in srgb, var(--stem-t) 54%, var(--text-main)); border-color: var(--stem-t); }
+.st-subject-pill[data-code="E"] { color: color-mix(in srgb, var(--stem-e) 54%, var(--text-main)); border-color: var(--stem-e); }
+.st-subject-pill[data-code="M"] { color: color-mix(in srgb, var(--stem-m) 64%, var(--text-main)); border-color: var(--stem-m); }
 
 .st-timer-body {
   display: flex;
@@ -723,9 +798,9 @@ body.auth-page {
   font-weight: 700;
   line-height: 1;
   letter-spacing: 0.04em;
-  padding: 0.45rem 0.9rem;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius);
+  padding: 0.55rem 1.15rem;
+  border: 1.5px solid var(--border-color);
+  border-radius: 20px;
   background: var(--bg-subtle);
   color: var(--text-main);
   font-variant-numeric: tabular-nums;
@@ -963,7 +1038,7 @@ body.auth-page {
   display: block;
   margin: 0 auto;
   border: 1px solid var(--border-color);
-  border-radius: var(--radius);
+  border-radius: 20px;
   background: var(--bg-subtle);
 }
 .st-svg-links line {

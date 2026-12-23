@@ -116,11 +116,14 @@
   }
   .data-table td:not([data-label])::before { content: none; }
   .data-table td:not([data-label]) { grid-template-columns: minmax(0, 1fr); }
+  /* Mọi thứ trong ô nằm thẳng cột bên phải, không tụt xuống dưới nhãn */
+  .data-table td[data-label] > * { grid-column: 2; justify-self: start; }
+  .data-table td.cell-actions { display: grid; }
   .data-table .cell-actions { justify-content: flex-start; }
   .data-table .col-actions { text-align: left; }
 
   .modal-overlay { align-items: flex-end; padding: 0; }
-  .modal-box { max-height: 92vh; max-height: 92dvh; border-radius: var(--radius) var(--radius) 0 0; }
+  .modal-box { max-height: 92vh; max-height: 92dvh; border-radius: 22px 22px 0 0; }
 
   .toast-container { right: 0.5rem; left: 0.5rem; bottom: 0.5rem; width: auto; }
   /* Hộp thoại nằm sát đáy màn hình: đưa thông báo lên trên để không che nút Lưu */
@@ -172,11 +175,25 @@
     flex-wrap: wrap;
     padding: 0.65rem 0.9rem;
     height: auto;
+    margin: 0.6rem 0.75rem 0;
+    width: calc(100% - 1.5rem);
+    border-radius: 16px;
   }
   .st-nav-list {
     width: 100%;
     justify-content: flex-start;
     flex-wrap: wrap;
+  }
+  .st-hero {
+    padding: 1.35rem 1.15rem;
+    border-radius: 20px;
+  }
+  .st-hero-visual {
+    border-radius: 18px;
+  }
+  .st-nav-list .icon-btn {
+    width: 40px;
+    height: 40px;
   }
   .st-hero h1 {
     font-size: 2.1rem;
@@ -243,6 +260,51 @@
   }
 }
 
+/* ---------- SV1 · Thanh đầu trang chủ trên điện thoại ---------- */
+/* Mốc 480px để gồm cả iPhone Pro Max (430px): khách 1 hàng, đã đăng nhập 2 hàng.
+   Bỏ mục Giới thiệu STEM vì nút Khám phá chương trình ở Hero dẫn tới cùng trang. */
+@media (max-width: 480px) {
+  body:not(.auth-page) > .app-header {
+    gap: 0.6rem 0.3rem;
+    padding: 0.55rem 0.7rem;
+  }
+  body:not(.auth-page) > .app-header .st-brand {
+    gap: 0.45rem;
+    font-size: 1rem;
+  }
+  .st-nav-list {
+    flex-wrap: nowrap;
+    gap: 0.3rem;
+  }
+  .st-nav-list li:first-child {
+    display: none;
+  }
+  .st-nav-list .btn {
+    padding-inline: 0.52rem;
+    font-size: 0.85rem;
+  }
+  body:not(.auth-page) > .app-header:has(#landing-logout-btn) nav {
+    width: 100%;
+  }
+  .st-nav-list:has(#landing-logout-btn) li:has(#landing-theme-toggle) {
+    position: absolute;
+    top: 0.45rem;
+    right: 0.7rem;
+  }
+  .st-nav-list:has(#landing-logout-btn) li:has(.btn-primary) {
+    flex: 1;
+  }
+  .st-nav-list:has(#landing-logout-btn) .btn-primary {
+    width: 100%;
+    text-align: center;
+  }
+  /* Nhãn nút dài (Vào không gian Quản trị viên) xuống dòng thay vì lòi khỏi khung Hero */
+  .st-hero-actions .btn {
+    max-width: 100%;
+    white-space: normal;
+  }
+}
+
 /* ---------- SV1 · Mobile nhỏ ---------- */
 @media (max-width: 420px) {
   .st-hero h1 {
@@ -294,9 +356,10 @@
   .tc-question-row-foot { align-items: stretch; flex-direction: column; }
   .tc-kpi-item { border-right: none; border-bottom: 1px solid var(--border-color); }
   .tc-kpi-item:last-child { border-bottom: none; }
+  .tc-toolbar-group { width: 100%; }
   .tc-search-input { min-width: 100%; }
-  .tc-filter-tabs { width: 100%; max-width: 100%; flex-wrap: wrap; }
-  .tc-filter-tab { flex: 1 1 auto; min-height: 40px; }
+  .tc-filter-tabs { width: 100%; max-width: 100%; flex-wrap: wrap; border-radius: 24px; }
+  .tc-filter-tab { flex: 1 1 auto; min-height: 40px; padding: 6px 8px; }
   .tc-notify-item { grid-template-columns: 10px 1fr; padding: 14px; }
   .tc-notify-time { grid-column: 2; }
   .tc-auth-card { padding: 22px 16px; }
@@ -326,6 +389,8 @@
   .tc-kpi-item { padding: 14px 16px; }
   .tc-kpi-value { font-size: 1.5rem; }
   .lb-podium-card { padding: 14px; }
+  .tc-project-card { padding: 14px 12px; }
+  .tc-project-head { gap: 8px; }
 }
 
 
@@ -399,6 +464,9 @@
   /* Header của Khách: thiếu chỗ thì chữ StemQuest rớt xuống dòng và bị ẩn, chỉ còn logo, không đẩy trang tràn ngang */
   .no-sidebar .app-header .brand { flex: 0 1 auto; min-width: 22px; height: 22px; flex-wrap: wrap; overflow: hidden; line-height: 22px; }
   .no-sidebar .app-header .icon-btn { flex-shrink: 0; }
+  /* Máy hẹp 320px, cỡ chữ Lớn: thu gọn khoảng cách để hai nút không đẩy tràn trang */
+  .no-sidebar .app-header, .no-sidebar .header-actions { gap: 0.32rem; }
+  .no-sidebar .header-actions .btn-sm { padding-inline: 0.62rem; }
   .field-grid, .process-steps, .challenge-list { grid-template-columns: minmax(0, 1fr); }
   .donut-layout { grid-template-columns: minmax(0, 1fr); }
   .rating { flex-direction: column; }
