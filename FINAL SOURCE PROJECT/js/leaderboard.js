@@ -4,6 +4,15 @@
    Tương thích Light / Dark theme tokens trong css/style.css
    ===================================================================== */
 
+function escapeHTML(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 /**
  * Đọc CSS token trực tiếp từ document.documentElement để Canvas tự đổi màu khi chuyển Dark Mode.
  */
@@ -139,7 +148,7 @@ export function aggregateLeaderboard({
       if (ch && ch.subjectId) {
         row.bySubject[ch.subjectId] = (row.bySubject[ch.subjectId] || 0) + pts;
       }
-      if (pts > 0 || sub.status === 'completed') {
+      if (sub.status !== 'rejected' && (pts > 0 || sub.status === 'completed')) {
         row.completedProjects += 1;
       }
     } else if (sub && sub.type === 'project') {
@@ -152,7 +161,7 @@ export function aggregateLeaderboard({
           row.bySubject[subId] = (row.bySubject[subId] || 0) + share;
         });
       }
-      if (pts > 0 || sub.status === 'completed') {
+      if (sub.status !== 'rejected' && (pts > 0 || sub.status === 'completed')) {
         row.completedProjects += 1;
       }
     } else {
@@ -451,11 +460,11 @@ export function bindLeaderboardTooltip(canvas, tooltipEl, getRegions, onBarSelec
     const e = region.entry;
     canvas.style.cursor = 'pointer';
     tooltipEl.innerHTML =
-      `<strong>#${e.rank} · ${e.studentName}</strong>` +
-      `Lớp: ${e.classId}<br>` +
-      `Tổng điểm: <b>${e.totalScore} đ</b><br>` +
-      `Dự án: ${e.projectScore} đ · Thử thách: ${e.challengeScore} đ<br>` +
-      `Bài đạt điểm: ${e.completedProjects}`;
+      `<strong>#${escapeHTML(e.rank)} · ${escapeHTML(e.studentName)}</strong>` +
+      `Lớp: ${escapeHTML(e.classId)}<br>` +
+      `Tổng điểm: <b>${escapeHTML(e.totalScore)} đ</b><br>` +
+      `Dự án: ${escapeHTML(e.projectScore)} đ · Thử thách: ${escapeHTML(e.challengeScore)} đ<br>` +
+      `Bài đạt điểm: ${escapeHTML(e.completedProjects)}`;
     tooltipEl.classList.remove('hidden');
 
     const wrap = canvas.parentElement;

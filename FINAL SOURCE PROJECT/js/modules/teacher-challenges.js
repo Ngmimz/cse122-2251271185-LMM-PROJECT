@@ -253,7 +253,7 @@ if (session) {
 
     const editingId = els.idInput.value;
     const isEdit = Boolean(editingId);
-    const timeMin = Math.max(2, Math.min(60, Number(els.timeMinInput.value) || 5));
+    const timeMin = Math.max(1, Math.min(60, Number(els.timeMinInput.value) || 5));
     const points = Math.max(10, Math.min(200, Number(els.pointsInput.value) || 100));
 
     const payload = {
