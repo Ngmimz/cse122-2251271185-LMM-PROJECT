@@ -9,6 +9,7 @@ import {
   getTheme, setTheme, getFontSize, setFontSize, isDemoBarEnabled, setDemoBarEnabled
 } from '../main.js';
 import { buildActivities } from './activity.js';
+import { showInvalid } from './form-focus.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -138,7 +139,7 @@ function bindInfoForm(form, user, card) {
       setFieldError(fields.classId, classError);
       const invalid = form.querySelector('[aria-invalid="true"]');
       if (invalid) {
-        invalid.focus();
+        showInvalid(invalid);
         saveBtn.disabled = false;
         return;
       }
@@ -282,7 +283,7 @@ function bindSettingsForm(form, user) {
       setFieldError(email, await emailError(now.email, user));
       const invalid = form.querySelector('[aria-invalid="true"]');
       if (invalid) {
-        invalid.focus();
+        showInvalid(invalid);
         saveBtn.disabled = false;
         return;
       }
@@ -338,7 +339,7 @@ function bindPasswordForm(form, user) {
     setFieldError(confirmInput, confirmInput.value !== next.value ? 'Mật khẩu nhập lại không khớp.' : '');
     const invalid = form.querySelector('[aria-invalid="true"]');
     if (invalid) {
-      invalid.focus();
+      showInvalid(invalid);
       return;
     }
     submitBtn.disabled = true;

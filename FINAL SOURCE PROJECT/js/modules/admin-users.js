@@ -9,7 +9,7 @@ import {
   statusBadge, formatDate, ROLE_LABELS, isValidEmail, setFieldError, debounce,
   initials, getCurrentUser, setCurrentUser, STATUS_LABELS, ICONS
 } from '../main.js';
-
+import { showInvalid } from './form-focus.js';
 const ctx = initApp({ allowedRoles: ['admin'], pageTitle: 'Quản lý người dùng', activeNav: 'admin-user-management' });
 
 const PAGE_SIZE = 8;
@@ -384,7 +384,7 @@ function openUserForm(user) {
           </div>
           <div class="form-group">
             <label for="uf-username">Username *</label>
-            <input id="uf-username" class="form-control mono" maxlength="20" autocomplete="off" value="${escapeHTML(user?.username || '')}" ${isEdit ? 'readonly aria-readonly="true"' : ''} aria-describedby="uf-username-hint uf-username-error">
+            <input id="uf-username" class="form-control mono" maxlength="20" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" value="${escapeHTML(user?.username || '')}" ${isEdit ? 'readonly aria-readonly="true"' : ''} aria-describedby="uf-username-hint uf-username-error">
             <div class="form-hint" id="uf-username-hint">${isEdit ? 'Không thể đổi tên đăng nhập.' : '4–20 ký tự: chữ thường, số, dấu gạch dưới.'}</div>
             <div class="form-error" id="uf-username-error" aria-live="polite"></div>
           </div>
@@ -437,7 +437,7 @@ function openUserForm(user) {
     },
     username: () => {
       if (isEdit) return '';
-      const v = f('username').value.trim();
+      const v = f('username').value.trim().toLowerCase(); // bàn phím điện thoại hay tự viết hoa chữ đầu
       if (!/^[a-z0-9_]{4,20}$/.test(v)) return 'Tên đăng nhập 4–20 ký tự: a–z, 0–9, _.';
       if (state.users.some((u) => u.username === v)) return 'Tên đăng nhập đã tồn tại.';
       return '';
@@ -476,7 +476,7 @@ function openUserForm(user) {
     const valid = Object.keys(rules).map(validate).every(Boolean);
     if (!valid) {
       const firstInvalid = form.querySelector('[aria-invalid="true"]');
-      if (firstInvalid) firstInvalid.focus();
+      showInvalid(firstInvalid);
       return;
     }
     const nextRole = f('role').value;
@@ -511,7 +511,7 @@ function openUserForm(user) {
         showToast('Đã cập nhật tài khoản.', 'success');
       } else {
         const saved = await create('users', {
-          username: f('username').value.trim(),
+          username: f('username').value.trim().toLowerCase(),
           ...payload,
           createdAt: new Date().toISOString()
         });
