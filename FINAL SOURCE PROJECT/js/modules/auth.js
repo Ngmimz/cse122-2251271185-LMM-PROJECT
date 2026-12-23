@@ -119,259 +119,451 @@ function syncLandingHeader() {
   }
 }
 
+/* ---------- Canvas Hero: nền sao Warp Speed + chữ STEM halftone ---------- */
+
+// Mỗi chữ là một ma trận 13 hàng, mỗi dấu # là một chấm tròn
+const STEM_GLYPHS = [
+  {
+    token: '--stem-s',
+    fallback: '#10B981',
+    rows: [
+      '.#######.',
+      '#########',
+      '##.....##',
+      '##.......',
+      '##.......',
+      '.#######.',
+      '.#######.',
+      '.......##',
+      '.......##',
+      '.......##',
+      '##.....##',
+      '#########',
+      '.#######.'
+    ]
+  },
+  {
+    token: '--stem-t',
+    fallback: '#0EA5E9',
+    rows: [
+      '#########',
+      '#########',
+      '...###...',
+      '...###...',
+      '...###...',
+      '...###...',
+      '...###...',
+      '...###...',
+      '...###...',
+      '...###...',
+      '...###...',
+      '...###...',
+      '...###...'
+    ]
+  },
+  {
+    token: '--stem-e',
+    fallback: '#F97316',
+    rows: [
+      '#########',
+      '#########',
+      '##.......',
+      '##.......',
+      '##.......',
+      '#######..',
+      '#######..',
+      '##.......',
+      '##.......',
+      '##.......',
+      '##.......',
+      '#########',
+      '#########'
+    ]
+  },
+  {
+    token: '--stem-m',
+    fallback: '#8B5CF6',
+    rows: [
+      '##.......##',
+      '###.....###',
+      '####...####',
+      '##.##.##.##',
+      '##..###..##',
+      '##...#...##',
+      '##.......##',
+      '##.......##',
+      '##.......##',
+      '##.......##',
+      '##.......##',
+      '##.......##',
+      '##.......##'
+    ]
+  }
+];
+const GLYPH_ROWS = STEM_GLYPHS[0].rows.length;
+const GLYPH_GAP = 2; // số cột trống giữa hai chữ
+const GLYPH_COLS = STEM_GLYPHS.reduce((sum, glyph) => sum + glyph.rows[0].length + GLYPH_GAP, -GLYPH_GAP);
+
+const STAR_COUNT = 140;
+const STAR_DRIFT = 0.045; // quãng đường một ngôi sao đi trong 1 giây ở tốc độ x1.0
+const WARP_MIN = 1;
+const WARP_MAX = 12;
+const WARP_IDLE_LABEL = 'Giữ để tăng tốc · x1.0';
+const HOVER_RADIUS = 92;
+
+const lerp = (from, to, ratio) => from + (to - from) * ratio;
+const rgba = ([r, g, b], alpha) => `rgba(${Math.round(r)}, ${Math.round(g)}, ${Math.round(b)}, ${alpha})`;
+
 function initHeroHalftoneCanvas(canvas) {
   const ctx = canvas.getContext('2d');
-  if (!ctx) return;
+  const hero = canvas.closest('.st-hero');
+  const slot = canvas.closest('.st-hero-visual');
+  if (!ctx || !hero || !slot) return;
 
-  let pointer = { x: -999, y: -999, active: false };
+  const heroText = hero.querySelector('.st-hero-text');
+  const warpBtn = document.getElementById('hero-warp-btn');
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
-  function draw() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const rect = canvas.getBoundingClientRect();
-    const cssWidth = Math.max(320, Math.round(rect.width || 640));
-    const cssHeight = Math.round(cssWidth * (420 / 640));
+  const view = { width: 0, height: 0, dpr: 1, centerX: 0, centerY: 0, cell: 0 };
+  const pointer = { x: 0, y: 0, active: false, power: 0 };
+  let dotGroups = []; // các chấm của chữ STEM, gom theo màu để vẽ nhanh
+  let glowLayer = null; // quầng sáng của chữ, vẽ sẵn một lần vì shadowBlur rất tốn máy
+  let textMask = null; // vùng chữ của Hero: sao bay qua đây bị làm mờ để tiêu đề luôn dễ đọc
+  let speed = WARP_MIN;
+  let targetSpeed = WARP_MIN;
+  let frameId = 0;
+  let lastTime = 0;
+  let isOnScreen = true;
 
-    if (canvas.width !== Math.round(cssWidth * dpr) || canvas.height !== Math.round(cssHeight * dpr)) {
-      canvas.width = Math.round(cssWidth * dpr);
-      canvas.height = Math.round(cssHeight * dpr);
-    }
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  /* ----- Màu lấy từ biến CSS của khung Hero, đổi theo Light/Dark ----- */
+  function toRgb(color) {
+    ctx.fillStyle = '#000000';
+    ctx.fillStyle = color; // canvas tự quy mọi cách viết màu về dạng #rrggbb
+    const value = parseInt(String(ctx.fillStyle).slice(1), 16) || 0;
+    return [value >> 16, (value >> 8) & 255, value & 255];
+  }
+  function readColors() {
+    const css = getComputedStyle(hero);
+    const heroToken = (name, fallback) => css.getPropertyValue(name).trim() || fallback;
+    return {
+      star: toRgb(heroToken('--hero-star', '#E3ECFF')),
+      trail: toRgb(heroToken('--hero-trail', '#6FA8FF')),
+      core: toRgb(heroToken('--hero-core', '#2D6CFF')),
+      glow: Number(heroToken('--hero-glow', '0.7')) || 0
+    };
+  }
+  let colors = readColors();
+  let nextColors = colors;
 
-    const bgSurface = readToken('--bg-surface', '#FFFFFF');
-    const borderCol = readToken('--border-color', '#E5E3DC');
-    const textMain = readToken('--text-main', '#18191B');
-    const textMuted = readToken('--text-muted', '#5C6066');
-    const primary = readToken('--primary', '#1D5BFF');
-    const stemColors = [
-      readToken('--stem-s', '#10B981'),
-      readToken('--stem-t', '#0EA5E9'),
-      readToken('--stem-e', '#F97316'),
-      readToken('--stem-m', '#8B5CF6')
-    ];
-
-    // Nền bản vẽ kỹ thuật
-    ctx.fillStyle = bgSurface;
-    ctx.fillRect(0, 0, cssWidth, cssHeight);
-
-    // Lưới tọa độ mảnh
-    ctx.strokeStyle = borderCol;
-    ctx.lineWidth = 1;
-    const gridStep = 28;
-    ctx.beginPath();
-    for (let x = gridStep; x < cssWidth; x += gridStep) {
-      ctx.moveTo(x + 0.5, 0);
-      ctx.lineTo(x + 0.5, cssHeight);
-    }
-    for (let y = gridStep; y < cssHeight; y += gridStep) {
-      ctx.moveTo(0, y + 0.5);
-      ctx.lineTo(cssWidth, y + 0.5);
-    }
-    ctx.stroke();
-
-    // Đường chân trời & nhãn tọa độ kỹ thuật
-    const baseLineY = cssHeight - 34;
-    ctx.strokeStyle = borderCol;
-    ctx.beginPath();
-    ctx.moveTo(18, baseLineY + 0.5);
-    ctx.lineTo(cssWidth - 18, baseLineY + 0.5);
-    ctx.stroke();
-
-    // Ma trận điểm ảnh Halftone tạo thành chữ S - T - E - M (mỗi chữ 13 hàng)
-    const glyphs = [
-      {
-        code: 'S',
-        color: stemColors[0],
-        rows: [
-          '.#######.',
-          '#########',
-          '##.....##',
-          '##.......',
-          '##.......',
-          '.#######.',
-          '.#######.',
-          '.......##',
-          '.......##',
-          '.......##',
-          '##.....##',
-          '#########',
-          '.#######.'
-        ]
-      },
-      {
-        code: 'T',
-        color: stemColors[1],
-        rows: [
-          '#########',
-          '#########',
-          '...###...',
-          '...###...',
-          '...###...',
-          '...###...',
-          '...###...',
-          '...###...',
-          '...###...',
-          '...###...',
-          '...###...',
-          '...###...',
-          '...###...'
-        ]
-      },
-      {
-        code: 'E',
-        color: stemColors[2],
-        rows: [
-          '#########',
-          '#########',
-          '##.......',
-          '##.......',
-          '##.......',
-          '#######..',
-          '#######..',
-          '##.......',
-          '##.......',
-          '##.......',
-          '##.......',
-          '#########',
-          '#########'
-        ]
-      },
-      {
-        code: 'M',
-        color: stemColors[3],
-        rows: [
-          '##.......##',
-          '###.....###',
-          '####...####',
-          '##.##.##.##',
-          '##..###..##',
-          '##...#...##',
-          '##.......##',
-          '##.......##',
-          '##.......##',
-          '##.......##',
-          '##.......##',
-          '##.......##',
-          '##.......##'
-        ]
-      }
-    ];
-
-    const letterGapCols = 2;
-    const totalRows = glyphs[0].rows.length;
-    const totalCols = glyphs.reduce((sum, g, i) => sum + g.rows[0].length + (i > 0 ? letterGapCols : 0), 0);
-
-    const padX = 24;
-    const usableW = Math.max(240, cssWidth - padX * 2);
-    const usableH = Math.max(120, baseLineY - 78);
-    const cell = Math.max(6, Math.min(Math.floor(usableW / totalCols), Math.floor(usableH / totalRows)));
-
-    const matrixW = totalCols * cell;
-    const matrixH = totalRows * cell;
-    const startX = Math.round((cssWidth - matrixW) / 2);
-    const startY = Math.round(baseLineY - matrixH - Math.max(12, Math.round((usableH - matrixH) * 0.28)));
-
-    let colOffset = 0;
-    const markers = [];
-
-    glyphs.forEach((glyph) => {
-      const glyphCols = glyph.rows[0].length;
-      const centerX = Math.round(startX + (colOffset + glyphCols / 2) * cell);
-      markers.push({
-        code: glyph.code,
-        color: glyph.color,
-        x: centerX,
-        topY: startY
-      });
-
-      for (let r = 0; r < totalRows; r += 1) {
-        const line = glyph.rows[r];
-        const depthRatio = r / Math.max(1, totalRows - 1);
-
-        for (let c = 0; c < glyphCols; c += 1) {
-          if (line[c] !== '#') continue;
-
-          const cx = startX + (colOffset + c + 0.5) * cell;
-          const cy = startY + (r + 0.5) * cell;
-
-          let dotSize = Math.max(3, Math.round(cell * (0.64 + depthRatio * 0.22)));
-          if (pointer.active) {
-            const dist = Math.hypot(cx - pointer.x, cy - pointer.y);
-            if (dist < 84) {
-              const boost = (1 - dist / 84) * 2.6;
-              dotSize = Math.min(cell - 1, Math.round(dotSize + boost));
-            }
-          }
-
-          if (r < 3) {
-            ctx.fillStyle = glyph.color;
-          } else if (r < 6) {
-            ctx.fillStyle = primary;
-          } else if (r < 10) {
-            ctx.fillStyle = textMain;
-          } else {
-            ctx.fillStyle = textMuted;
-          }
-
-          const half = dotSize / 2;
-          ctx.fillRect(Math.round(cx - half), Math.round(cy - half), dotSize, dotSize);
-        }
-      }
-
-      colOffset += glyphCols + letterGapCols;
-    });
-
-    // 4 cọc tiêu đánh dấu 4 chữ S - T - E - M phía trên khối ma trận
-    ctx.font = '700 11px "JetBrains Mono", Consolas, monospace';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-
-    markers.forEach((mk) => {
-      const mx = mk.x;
-      const my = Math.max(40, mk.topY - 24);
-
-      ctx.strokeStyle = mk.color;
-      ctx.lineWidth = 1.2;
-      ctx.beginPath();
-      ctx.moveTo(mx + 0.5, my + 10);
-      ctx.lineTo(mx + 0.5, mk.topY - 3);
-      ctx.stroke();
-
-      ctx.fillStyle = bgSurface;
-      ctx.fillRect(mx - 11, my - 9, 22, 18);
-      ctx.strokeRect(mx - 11 + 0.5, my - 9 + 0.5, 21, 17);
-
-      ctx.fillStyle = mk.color;
-      ctx.fillText(mk.code, mx, my + 0.5);
-    });
-
-    // Chú thích góc kỹ thuật
-    ctx.fillStyle = textMuted;
-    ctx.font = '600 10px "JetBrains Mono", Consolas, monospace';
-    ctx.textAlign = 'left';
-    ctx.fillText('STEM · HALFTONE MATRIX // S-T-E-M', 20, 18);
-    ctx.textAlign = 'right';
-    ctx.fillText('GRID 1PX · 1440', cssWidth - 20, cssHeight - 14);
+  function fadeColors(ratio) {
+    const mix = (from, to) => from.map((value, i) => lerp(value, to[i], ratio));
+    colors = {
+      star: mix(colors.star, nextColors.star),
+      trail: mix(colors.trail, nextColors.trail),
+      core: mix(colors.core, nextColors.core),
+      glow: lerp(colors.glow, nextColors.glow, ratio)
+    };
   }
 
-  canvas.addEventListener('mousemove', (event) => {
-    const rect = canvas.getBoundingClientRect();
-    pointer = {
-      x: event.clientX - rect.left,
-      y: event.clientY - rect.top,
-      active: true
-    };
-    window.requestAnimationFrame(draw);
-  });
+  /* ----- Nền sao: mỗi ngôi sao có vị trí (x, y) và độ xa z, z càng nhỏ càng gần mắt ----- */
+  function placeStar(star, anyDepth) {
+    const angle = Math.random() * Math.PI * 2;
+    const spread = 0.14 + Math.random() * 1.15; // chừa khoảng trống nhỏ ở đúng tâm
+    star.x = Math.cos(angle) * spread;
+    star.y = Math.sin(angle) * spread * 0.8;
+    star.z = anyDepth ? 0.12 + Math.random() * 0.88 : 0.86 + Math.random() * 0.14;
+    star.size = 0.7 + Math.random() * 0.9;
+    return star;
+  }
+  const stars = Array.from({ length: STAR_COUNT }, () => placeStar({}, true));
 
-  canvas.addEventListener('mouseleave', () => {
+  /* ----- Tính lại vị trí khi khung đổi cỡ ----- */
+  function layout() {
+    const box = canvas.getBoundingClientRect();
+    const area = slot.getBoundingClientRect();
+    view.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    view.width = box.width;
+    view.height = box.height;
+    canvas.width = Math.max(1, Math.round(box.width * view.dpr));
+    canvas.height = Math.max(1, Math.round(box.height * view.dpr));
+    view.centerX = area.left - box.left + area.width / 2;
+    view.centerY = area.top - box.top + area.height / 2;
+    view.cell = Math.max(4, Math.min(area.width / GLYPH_COLS, area.height / (GLYPH_ROWS + 2), 16));
+
+    buildLetters();
+    buildTextMask(box);
+  }
+
+  /* ----- Lớp vẽ sẵn: chỉ rộng bằng vùng cần dùng để mỗi khung hình đỡ tốn máy ----- */
+  function createLayer(left, top, right, bottom) {
+    const x = Math.max(0, left);
+    const y = Math.max(0, top);
+    const width = Math.max(1, Math.min(view.width, right) - x);
+    const height = Math.max(1, Math.min(view.height, bottom) - y);
+    const image = document.createElement('canvas');
+    image.width = Math.ceil(width * view.dpr);
+    image.height = Math.ceil(height * view.dpr);
+    const layerCtx = image.getContext('2d');
+    layerCtx.setTransform(view.dpr, 0, 0, view.dpr, -x * view.dpr, -y * view.dpr);
+    return { image, layerCtx, x, y, width, height };
+  }
+  function drawLayer(layer) {
+    ctx.drawImage(layer.image, layer.x, layer.y, layer.width, layer.height);
+  }
+
+  function buildTextMask(box) {
+    textMask = null;
+    if (!heroText) return;
+    const text = heroText.getBoundingClientRect();
+    const isStacked = text.top >= slot.getBoundingClientRect().bottom - 1; // điện thoại: chữ nằm dưới STEM
+    const left = text.left - box.left - 60;
+    const top = text.top - box.top;
+    const width = text.width + (isStacked ? 120 : 100);
+    const feather = 70;
+    textMask = createLayer(left - feather, top - feather, left + width + feather, top + text.height + feather);
+    const { layerCtx } = textMask;
+    // Vẽ hình chữ nhật ở ngoài khung, chỉ để bóng nhòe của nó rơi vào vùng chữ: mép che mềm, không thành ô vuông
+    const outside = view.width * 2;
+    layerCtx.fillStyle = '#000000';
+    layerCtx.shadowColor = `rgba(0, 0, 0, ${isStacked ? 0.6 : 0.88})`;
+    layerCtx.shadowBlur = feather * view.dpr;
+    layerCtx.shadowOffsetX = outside * view.dpr;
+    layerCtx.fillRect(left - outside, top, width, text.height);
+  }
+
+  /* ----- Chữ S - T - E - M ----- */
+  function buildLetters() {
+    const { cell } = view;
+    const startX = view.centerX - (GLYPH_COLS * cell) / 2;
+    const startY = view.centerY - (GLYPH_ROWS * cell) / 2;
+    let colOffset = 0;
+
+    dotGroups = STEM_GLYPHS.map((glyph) => {
+      const points = [];
+      glyph.rows.forEach((line, row) => {
+        const radius = cell * lerp(0.3, 0.44, row / (GLYPH_ROWS - 1)); // chấm to dần xuống dưới: hiệu ứng halftone
+        [...line].forEach((mark, col) => {
+          if (mark !== '#') return;
+          points.push({
+            x: startX + (colOffset + col + 0.5) * cell,
+            y: startY + (row + 0.5) * cell,
+            radius
+          });
+        });
+      });
+      colOffset += glyph.rows[0].length + GLYPH_GAP;
+
+      // Màu phân môn, sáng dần lên phía trên như đang được chiếu đèn
+      const base = toRgb(readToken(glyph.token, glyph.fallback));
+      const fill = ctx.createLinearGradient(0, startY, 0, startY + GLYPH_ROWS * cell);
+      fill.addColorStop(0, rgba(base.map((value) => lerp(value, 255, 0.36)), 1));
+      fill.addColorStop(0.7, rgba(base, 1));
+      return { color: rgba(base, 1), fill, points };
+    });
+
+    const margin = cell * 5;
+    glowLayer = createLayer(startX - margin, startY - margin, startX + GLYPH_COLS * cell + margin, startY + GLYPH_ROWS * cell + margin);
+    const { layerCtx } = glowLayer;
+    [cell * 4.5, cell * 1.6].forEach((blur) => { // quầng rộng rồi tới quầng sát chữ
+      layerCtx.shadowBlur = blur * view.dpr;
+      dotGroups.forEach((group) => {
+        layerCtx.fillStyle = group.color;
+        layerCtx.shadowColor = group.color;
+        layerCtx.beginPath();
+        group.points.forEach((dot) => {
+          layerCtx.moveTo(dot.x + dot.radius, dot.y);
+          layerCtx.arc(dot.x, dot.y, dot.radius, 0, Math.PI * 2);
+        });
+        layerCtx.fill();
+      });
+    });
+  }
+
+  /* ----- Vẽ từng lớp: sao → quầng sáng ở tâm (nằm sau sao) → chữ STEM ----- */
+  function drawCore(warp) {
+    if (warp <= 0) return; // lúc bay chậm quầng sáng nền do CSS của .st-hero đảm nhiệm
+    const radius = Math.max(view.width * 0.45, view.height * 0.6);
+    const halo = ctx.createRadialGradient(view.centerX, view.centerY, 0, view.centerX, view.centerY, radius);
+    halo.addColorStop(0, rgba(colors.core, warp * 0.48));
+    halo.addColorStop(0.45, rgba(colors.core, warp * 0.17));
+    halo.addColorStop(1, rgba(colors.core, 0));
+    ctx.globalCompositeOperation = 'destination-over'; // vẽ xuống phía sau các ngôi sao
+    ctx.fillStyle = halo;
+    ctx.fillRect(0, 0, view.width, view.height);
+    ctx.globalCompositeOperation = 'source-over';
+  }
+
+  function drawStars(warp, seconds) {
+    const focal = Math.max(view.width, view.height) * 0.27;
+    const travel = STAR_DRIFT * speed * seconds;
+    const trail = STAR_DRIFT * speed * warp * 0.24; // bay càng nhanh vệt sáng càng dài
+    ctx.lineCap = 'round';
+
+    stars.forEach((star) => {
+      star.z -= travel;
+      let x = view.centerX + (star.x / star.z) * focal;
+      let y = view.centerY + (star.y / star.z) * focal;
+      if (star.z < 0.05 || x < -40 || x > view.width + 40 || y < -40 || y > view.height + 40) {
+        placeStar(star, false);
+        x = view.centerX + (star.x / star.z) * focal;
+        y = view.centerY + (star.y / star.z) * focal;
+      }
+
+      const near = 1 - star.z;
+      const alpha = Math.min(1, 0.12 + near * 1.25);
+      const width = star.size * (0.55 + near * 1.25);
+      const tailZ = Math.min(1, star.z + trail);
+      const tailX = view.centerX + (star.x / tailZ) * focal;
+      const tailY = view.centerY + (star.y / tailZ) * focal;
+
+      if (Math.hypot(x - tailX, y - tailY) > 1.5) {
+        const streak = ctx.createLinearGradient(tailX, tailY, x, y);
+        streak.addColorStop(0, rgba(colors.trail, 0));
+        streak.addColorStop(1, rgba(colors.star, alpha));
+        ctx.strokeStyle = streak;
+        ctx.lineWidth = width * 1.35;
+        ctx.beginPath();
+        ctx.moveTo(tailX, tailY);
+        ctx.lineTo(x, y);
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = rgba(colors.star, alpha);
+        ctx.beginPath();
+        ctx.arc(x, y, width, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    });
+
+    if (textMask) {
+      ctx.globalCompositeOperation = 'destination-out'; // xóa bớt sao trong vùng chữ
+      drawLayer(textMask);
+      ctx.globalCompositeOperation = 'source-over';
+    }
+  }
+
+  function drawLetters(warp, time) {
+    ctx.globalAlpha = Math.min(1, colors.glow + warp * 0.35);
+    drawLayer(glowLayer);
+    ctx.globalAlpha = 1;
+
+    dotGroups.forEach((group) => {
+      ctx.fillStyle = group.fill;
+      ctx.beginPath();
+      group.points.forEach((dot) => {
+        let radius = dot.radius * (1 + 0.05 * Math.sin(time * 1.6 + dot.x * 0.03));
+        const distance = Math.hypot(dot.x - pointer.x, dot.y - pointer.y);
+        if (pointer.power > 0.01 && distance < HOVER_RADIUS) {
+          radius += (1 - distance / HOVER_RADIUS) * view.cell * 0.22 * pointer.power;
+        }
+        radius = Math.min(radius, view.cell * 0.56);
+        ctx.moveTo(dot.x + radius, dot.y);
+        ctx.arc(dot.x, dot.y, radius, 0, Math.PI * 2);
+      });
+      ctx.fill();
+    });
+  }
+
+  function render(time, seconds) {
+    const warp = (speed - WARP_MIN) / (WARP_MAX - WARP_MIN); // 0 khi bay chậm, 1 khi nhanh nhất
+    ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
+    ctx.clearRect(0, 0, view.width, view.height);
+    drawStars(warp, seconds);
+    drawCore(warp);
+    drawLetters(warp, time);
+
+    if (warpBtn) {
+      const isWarping = speed > 1.05;
+      const label = isWarping ? `Đang Warp · x${speed.toFixed(1)}` : WARP_IDLE_LABEL;
+      if (warpBtn.textContent !== label) warpBtn.textContent = label;
+      warpBtn.classList.toggle('is-warping', isWarping);
+      warpBtn.style.setProperty('--warp', warp.toFixed(3));
+    }
+  }
+
+  /* ----- Vòng lặp vẽ, tự nghỉ khi Hero ra khỏi màn hình ----- */
+  function frame(now) {
+    const elapsed = Math.min(0.25, (now - lastTime) / 1000);
+    const seconds = Math.min(0.05, elapsed); // máy chậm thì sao đi bước ngắn, không nhảy cóc
+    lastTime = now;
+    speed = lerp(speed, targetSpeed, 1 - Math.exp(-2.4 * elapsed));
+    if (Math.abs(targetSpeed - speed) < 0.04) speed = targetSpeed;
+    pointer.power = lerp(pointer.power, pointer.active ? 1 : 0, 1 - Math.exp(-10 * seconds));
+    fadeColors(1 - Math.exp(-9 * seconds));
+    render(now / 1000, seconds);
+    frameId = window.requestAnimationFrame(frame);
+  }
+
+  function refresh() {
+    window.cancelAnimationFrame(frameId);
+    frameId = 0;
+    if (reduceMotion.matches) {
+      // Người dùng chọn giảm chuyển động: chỉ vẽ một hình tĩnh, không chạy vòng lặp
+      speed = targetSpeed;
+      pointer.power = 0;
+      fadeColors(1);
+      render(0, 0);
+    } else if (isOnScreen) {
+      lastTime = performance.now();
+      frameId = window.requestAnimationFrame(frame);
+    }
+  }
+
+  /* ----- Nút giữ để tăng tốc: chuột, cảm ứng và bàn phím ----- */
+  function setWarp(isHolding) {
+    const next = isHolding ? WARP_MAX : WARP_MIN;
+    if (next === targetSpeed) return;
+    targetSpeed = next;
+    if (reduceMotion.matches) refresh();
+  }
+  if (warpBtn) {
+    const isHoldKey = (event) => event.key === ' ' || event.key === 'Enter';
+    warpBtn.addEventListener('pointerdown', (event) => {
+      if (event.button === 0) setWarp(true);
+    });
+    ['pointerup', 'pointerleave', 'pointercancel', 'blur'].forEach((type) => {
+      warpBtn.addEventListener(type, () => setWarp(false));
+    });
+    warpBtn.addEventListener('keydown', (event) => {
+      if (!isHoldKey(event)) return;
+      event.preventDefault();
+      setWarp(true);
+    });
+    warpBtn.addEventListener('keyup', (event) => {
+      if (isHoldKey(event)) setWarp(false);
+    });
+    warpBtn.addEventListener('contextmenu', (event) => event.preventDefault()); // giữ lâu trên điện thoại không bật menu
+    window.addEventListener('blur', () => setWarp(false));
+  }
+
+  /* ----- Di chuột qua chữ STEM thì các chấm gần đó phồng nhẹ ----- */
+  hero.addEventListener('pointermove', (event) => {
+    if (event.pointerType === 'touch') return;
+    const box = canvas.getBoundingClientRect();
+    pointer.x = event.clientX - box.left;
+    pointer.y = event.clientY - box.top;
+    pointer.active = true;
+  });
+  hero.addEventListener('pointerleave', () => {
     pointer.active = false;
-    window.requestAnimationFrame(draw);
   });
 
-  window.addEventListener('resize', () => window.requestAnimationFrame(draw));
-  document.addEventListener('themechange', () => window.requestAnimationFrame(draw));
+  document.addEventListener('themechange', () => {
+    nextColors = readColors();
+    buildLetters();
+    if (reduceMotion.matches) refresh();
+  });
+  reduceMotion.addEventListener('change', refresh);
+  new ResizeObserver(() => {
+    layout();
+    render(lastTime / 1000, 0); // vẽ lại ngay để khung không nháy trống
+  }).observe(hero);
+  new IntersectionObserver(([entry]) => {
+    isOnScreen = entry.isIntersecting;
+    refresh();
+  }).observe(hero);
 
-  draw();
+  layout();
+  refresh();
 }
 
 /* =====================================================================
