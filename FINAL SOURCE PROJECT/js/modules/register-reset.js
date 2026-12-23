@@ -79,8 +79,8 @@ function initRegisterPage() {
       setLocalError(emailEl, 'err-email', 'Email không đúng định dạng.');
       valid = false;
     }
-    if (password.length < 6) {
-      setLocalError(passEl, 'err-password', 'Mật khẩu phải có ít nhất 6 ký tự.');
+    if (password.length < 6 || !password.trim()) {
+      setLocalError(passEl, 'err-password', 'Mật khẩu phải có ít nhất 6 ký tự, không được toàn dấu cách.');
       valid = false;
     }
     if (confirmPassword !== password) {
@@ -170,7 +170,7 @@ function initForgotPasswordPage() {
 
   if (sampleBtn) {
     sampleBtn.addEventListener('click', () => {
-      emailInput.value = 'teacher@stemquest.edu.vn';
+      emailInput.value = 'teacher01@stemquest.edu.vn';
       setErr(emailInput, errEmail, '');
       emailInput.focus();
     });
@@ -257,8 +257,8 @@ function initForgotPasswordPage() {
       setErr(otpInput, errOtp, 'Mã OTP chưa đúng. Vui lòng đối chiếu mã hiển thị phía trên.');
       valid = false;
     }
-    if (newPass.length < 6) {
-      setErr(newPassInput, errPass, 'Mật khẩu mới phải có từ 6 ký tự trở lên.');
+    if (newPass.length < 6 || !newPass.trim()) {
+      setErr(newPassInput, errPass, 'Mật khẩu mới phải có từ 6 ký tự trở lên, không được toàn dấu cách.');
       valid = false;
     }
     if (confirmPass !== newPass) {

@@ -80,6 +80,11 @@ if (session) {
     return opts.join('');
   };
 
+  const buildSubjectOptionsHTML = (selectedId) =>
+    state.subjects
+      .map((s) => `<option value="${escapeHTML(s.id)}" ${s.id === selectedId ? 'selected' : ''}>${escapeHTML(s.code)} · ${escapeHTML(s.name)}</option>`)
+      .join('');
+
   const addTaskRow = (task = {}) => {
     const row = document.createElement('div');
     row.className = 'tc-task-row';
@@ -94,10 +99,7 @@ if (session) {
     row.innerHTML = `
       <input type="text" name="taskTitle[]" class="form-control" placeholder="Tên nhiệm vụ S-T-E-M..." value="${escapeHTML(task.title || '')}" aria-label="Tên nhiệm vụ">
       <select name="taskSubject[]" class="form-control" aria-label="Môn STEM">
-        <option value="sub_s" ${subjectId === 'sub_s' ? 'selected' : ''}>S · Khoa học</option>
-        <option value="sub_t" ${subjectId === 'sub_t' ? 'selected' : ''}>T · Công nghệ</option>
-        <option value="sub_e" ${subjectId === 'sub_e' ? 'selected' : ''}>E · Kỹ thuật</option>
-        <option value="sub_m" ${subjectId === 'sub_m' ? 'selected' : ''}>M · Toán học</option>
+        ${buildSubjectOptionsHTML(subjectId)}
       </select>
       <select name="taskPhase[]" class="form-control" aria-label="Giai đoạn">
         <option value="1" ${phase === 1 ? 'selected' : ''}>GĐ 1 · Khảo sát</option>
@@ -282,7 +284,7 @@ if (session) {
             ${tasksHTML}
 
             <div class="tc-card-foot">
-              <span class="text-small text-muted">Cập nhật: ${escapeHTML(formatDate(p.createdAt))}</span>
+              <span class="text-small text-muted">Ngày tạo: ${escapeHTML(formatDate(p.createdAt))}</span>
               <div class="btn-group">
                 ${
                   !isArchived
@@ -314,6 +316,14 @@ if (session) {
       state.students = users.filter((u) => u.role === 'student' && u.status === 'active');
       state.subjectsById = new Map(subjects.map((s) => [s.id, s]));
       state.usersById = new Map(users.map((u) => [u.id, u]));
+
+      // Danh sách phân môn lấy theo dữ liệu để có cả môn Admin thêm mới
+      const checkedSubjects = new Set(
+        [...els.subjectsBox.querySelectorAll('input[name="projSubject"]:checked')].map((cb) => cb.value)
+      );
+      els.subjectsBox.innerHTML = subjects
+        .map((s) => `<label class="tc-subject-check"><input type="checkbox" name="projSubject" value="${escapeHTML(s.id)}" ${checkedSubjects.has(s.id) ? 'checked' : ''}><span class="subject-tag" data-code="${escapeHTML(s.code)}">${escapeHTML(s.code)} · ${escapeHTML(s.name)}</span></label>`)
+        .join('');
 
       // Cập nhật dropdown assignee cho dòng mặc định ban đầu nếu cần
       if (!els.idInput.value && els.taskListBox.children.length === 0) {
@@ -441,6 +451,7 @@ if (session) {
       }))
       .filter((t) => t.title.length > 0);
 
+    const previousDueDate = existingProj?.dueDate || '';
     els.saveBtn.disabled = true;
     els.saveBtn.textContent = 'Đang lưu...';
 
@@ -470,7 +481,8 @@ if (session) {
             title: row.title,
             assignedTo: row.assignedTo || '',
             status: row.status || 'pending',
-            dueDate: row.dueDate || payload.dueDate || ''
+            // Giữ hạn riêng của nhiệm vụ; nhiệm vụ mới hoặc đang theo hạn dự án thì lấy hạn dự án
+            dueDate: row.dueDate && row.dueDate !== previousDueDate ? row.dueDate : payload.dueDate || ''
           };
           if (row.id) {
             return update('tasks', row.id, taskData);
@@ -495,7 +507,7 @@ if (session) {
         }
         const now = new Date().toISOString();
         await Promise.all(
-          notifyIds.slice(0, 12).map((uid) =>
+          notifyIds.map((uid) =>
             create('notifications', {
               userId: uid,
               title: `Dự án STEM mới: ${savedProj.title}`,
@@ -533,7 +545,7 @@ if (session) {
       const tid = toggleBtn.dataset.toggleTask;
       const task = state.tasks.find((t) => t.id === tid);
       if (!task) return;
-      const nextStatus = task.status === 'completed' ? 'pending' : 'completed';
+      const nextStatus = task.status === 'completed' ? 'in_progress' : 'completed';
       try {
         await update('tasks', tid, { status: nextStatus });
         task.status = nextStatus;

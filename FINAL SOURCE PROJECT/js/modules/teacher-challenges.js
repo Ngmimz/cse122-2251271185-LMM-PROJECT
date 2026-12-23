@@ -194,6 +194,12 @@ if (session) {
       applySubjectColors(subjects);
       state.challenges = challenges;
       state.subjectsById = new Map(subjects.map((s) => [s.id, s]));
+      // Danh sách phân môn lấy theo dữ liệu để có cả môn Admin thêm mới
+      const currentSubject = els.subjectInput.value;
+      els.subjectInput.innerHTML = subjects
+        .map((s) => `<option value="${escapeHTML(s.id)}">${escapeHTML(s.code)} · ${escapeHTML(s.name)}</option>`)
+        .join('');
+      if (state.subjectsById.has(currentSubject)) els.subjectInput.value = currentSubject;
       renderChallenges();
     } catch (err) {
       renderState(els.stateBox, 'error', {
@@ -263,7 +269,7 @@ if (session) {
       timeLimit: timeMin * 60,
       points,
       description,
-      objective: description,
+      objective: state.challenges.find((c) => c.id === editingId)?.objective || description,
       status: els.statusInput.value || 'active',
       stages: stageInputs.map((s) => ({
         stepNumber: s.stepNumber,
