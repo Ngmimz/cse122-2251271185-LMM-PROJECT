@@ -171,6 +171,8 @@ function renderTasksTable() {
   }
 
   const currentUserId = session.user.id;
+  const selectedProject = projectState.projects.find((p) => p.id === projectState.selectedProjectId);
+  const isOpen = Boolean(selectedProject) && selectedProject.status === 'active';
 
   els.tasksBody.innerHTML = visibleTasks
     .map((task) => {
@@ -194,6 +196,7 @@ function renderTasksTable() {
               class="st-task-check"
               data-task-toggle="${escapeHTML(task.id)}"
               ${isDone ? 'checked' : ''}
+              ${(isMine || !task.assignedTo) && isOpen ? '' : 'disabled'}
               aria-label="Đánh dấu hoàn thành nhiệm vụ ${escapeHTML(task.title)}">
           </td>
           <td data-label="Nhiệm vụ">
@@ -216,7 +219,18 @@ async function handleTaskToggle(taskId, checked, checkboxEl) {
   const idx = projectState.tasks.findIndex((t) => t.id === taskId);
   if (idx === -1) return;
 
-  const prevStatus = projectState.tasks[idx].status;
+  const task = projectState.tasks[idx];
+  const selectedProject = projectState.projects.find((p) => p.id === projectState.selectedProjectId);
+  const isOpen = Boolean(selectedProject) && selectedProject.status === 'active';
+  const canToggle = (!task.assignedTo || task.assignedTo === session.user.id) && isOpen;
+  if (!canToggle) {
+    checkboxEl.checked = task.status === 'completed';
+    checkboxEl.disabled = true;
+    showToast('Bạn không có quyền cập nhật trạng thái nhiệm vụ này.', 'warning');
+    return;
+  }
+
+  const prevStatus = task.status;
   const nextStatus = checked ? 'completed' : 'in_progress';
   checkboxEl.disabled = true;
 
@@ -317,7 +331,7 @@ async function loadProjectsData() {
     projectState.subjectsMap = new Map(subjects.map((s) => [s.id, s]));
     projectState.usersMap = new Map(users.map((u) => [u.id, u]));
 
-    const visibleProjects = projects.filter((p) => p.status !== 'archived');
+    const visibleProjects = projects.filter((p) => p.status !== 'archived' && p.status !== 'pending');
     projectState.projects = visibleProjects;
     projectState.tasks = tasks;
 

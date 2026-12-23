@@ -269,15 +269,21 @@ async function loadSubmissionsData() {
   }
 
   try {
-    const [projects, challenges, submissions, scores] = await Promise.all([
+    const [projects, challenges, submissions, scores, subjects, config] = await Promise.all([
       getAll('projects'),
       getAll('challenges'),
       getAll('submissions', { studentId: session.user.id }),
-      getAll('scores', { studentId: session.user.id })
+      getAll('scores', { studentId: session.user.id }),
+      getAll('subjects'),
+      getAll('programConfig')
     ]);
+    const closedSubjects = new Set(subjects.filter((s) => s.status === 'disabled').map((s) => s.id));
 
     submState.projects = projects;
-    submState.challenges = challenges;
+    // Admin tắt sân chơi hoặc tắt phân môn thì không cho nộp mới thử thách đó
+    submState.challenges = config && config.allowChallenges === false
+      ? []
+      : challenges.filter((c) => !closedSubjects.has(c.subjectId));
     submState.projectsMap = new Map(projects.map((p) => [p.id, p]));
     submState.challengesMap = new Map(challenges.map((c) => [c.id, c]));
     submState.mySubmissions = Array.isArray(submissions) ? submissions : [];
@@ -345,7 +351,9 @@ function bindSubmissionEvents() {
         : content.length < 20
           ? `Nội dung báo cáo cần tối thiểu 20 ký tự (hiện có ${content.length} ký tự).`
           : '';
-      const urlErr = validateHttpUrl(fileUrl);
+      // Bài nộp từ Đấu trường vốn không có liên kết: khi sửa được phép để trống
+      const editing = submState.mySubmissions.find((s) => s.id === submState.editingSubmissionId);
+      const urlErr = !fileUrl && editing && !editing.fileUrl ? '' : validateHttpUrl(fileUrl);
 
       setFieldError(els.targetSelect, targetErr);
       setFieldError(els.contentInput, contentErr);
@@ -370,7 +378,15 @@ function bindSubmissionEvents() {
       try {
         const nowIso = new Date().toISOString();
         if (submState.editingSubmissionId) {
-          await getById('submissions', submState.editingSubmissionId);
+          const latest = await getById('submissions', submState.editingSubmissionId);
+          if (latest && (latest.status === 'completed' || latest.status === 'archived')) {
+            els.form.reset();
+            clearFormValidation();
+            exitEditMode();
+            await loadSubmissionsData();
+            showToast('Bài nộp này đã được chấm hoặc lưu trữ nên không sửa được nữa.', 'warning');
+            return;
+          }
           const updated = await update('submissions', submState.editingSubmissionId, {
             content,
             fileUrl,
