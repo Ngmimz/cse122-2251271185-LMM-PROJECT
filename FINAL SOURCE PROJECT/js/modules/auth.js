@@ -141,6 +141,8 @@ function initHeroHalftoneCanvas(canvas) {
   let isWarping = false;
   let warpSpeed = 1.0;
   let rafId = 0;
+  let lastTime = 0;
+  let isOnScreen = true;
   let lastLabel = '';
 
   const glyphs = [
@@ -295,7 +297,7 @@ function initHeroHalftoneCanvas(canvas) {
       const st = stars[i];
       st.prevZ = st.z;
       if (stepStars) {
-        st.z -= 0.0028 * warpSpeed;
+        st.z -= 0.0028 * warpSpeed * stepStars;
         if (st.z <= 0.03) {
           resetStar(st);
           continue;
@@ -452,17 +454,20 @@ function initHeroHalftoneCanvas(canvas) {
     ctx.fillText(isWarping ? 'WARP DRIVE ACTIVE' : 'CRUISE · S-T-E-M', cssWidth - 20, cssHeight - 14);
   }
 
-  function tick() {
+  function tick(now) {
     const prefersReduced = Boolean(reducedMotionQuery && reducedMotionQuery.matches);
+    // Số khung hình 60Hz đã trôi qua: màn hình 60Hz hay 165Hz sao đều bay cùng tốc độ
+    const step = lastTime ? Math.min(6, (now - lastTime) / (1000 / 60)) : 1;
+    lastTime = now;
     const targetSpeed = isWarping ? 12.0 : 1.0;
-    warpSpeed += (targetSpeed - warpSpeed) * 0.08;
+    warpSpeed += (targetSpeed - warpSpeed) * (1 - 0.92 ** step);
     if (!isWarping && Math.abs(warpSpeed - 1.0) < 0.03) {
       warpSpeed = 1.0;
     }
     updateWarpLabel();
-    drawFrame(!prefersReduced);
+    drawFrame(prefersReduced ? 0 : step);
 
-    if (!prefersReduced && !document.hidden) {
+    if (!prefersReduced && !document.hidden && isOnScreen) {
       rafId = window.requestAnimationFrame(tick);
     } else {
       rafId = 0;
@@ -478,6 +483,7 @@ function initHeroHalftoneCanvas(canvas) {
       drawFrame(false);
       return;
     }
+    lastTime = 0;
     rafId = window.requestAnimationFrame(tick);
   }
 
@@ -494,9 +500,11 @@ function initHeroHalftoneCanvas(canvas) {
 
   if (warpBtn) {
     warpBtn.addEventListener('pointerdown', (event) => {
+      if (event.button !== 0) return; // chỉ nhận chuột trái và ngón tay
       event.preventDefault();
       setWarp(true);
     });
+    warpBtn.addEventListener('contextmenu', (event) => event.preventDefault()); // giữ lâu trên điện thoại không bật menu
     const releaseWarp = () => setWarp(false);
     warpBtn.addEventListener('pointerup', releaseWarp);
     warpBtn.addEventListener('pointerleave', releaseWarp);
@@ -544,6 +552,14 @@ function initHeroHalftoneCanvas(canvas) {
       startLoop();
     }
   });
+
+  // Cuộn qua Hero thì nghỉ vẽ cho đỡ tốn pin, quay lại thì chạy tiếp
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(([entry]) => {
+      isOnScreen = entry.isIntersecting;
+      if (isOnScreen) startLoop();
+    }).observe(canvas);
+  }
 
   startLoop();
 }
