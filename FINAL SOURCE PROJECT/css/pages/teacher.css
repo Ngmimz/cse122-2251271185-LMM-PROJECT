@@ -70,6 +70,11 @@
   pointer-events: none;
 }
 
+/* Khung này luôn nền tối nên dòng chữ nhỏ cần màu sáng ở cả hai giao diện */
+.tc-auth-brand-panel .eyebrow {
+  color: #A9B6CE;
+}
+
 .tc-auth-brand-top,
 .tc-auth-brand-body,
 .tc-auth-brand-foot {

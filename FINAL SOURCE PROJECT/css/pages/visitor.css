@@ -36,6 +36,12 @@
 .fig-label { font: 600 17px var(--font-sans); fill: var(--text-main); }
 .fig-note { font: 15px var(--font-sans); fill: var(--text-muted); }
 
+/* Nhãn môn ở trang Khách nhận màu từ style viết thẳng trong thẻ: chữ pha đậm hơn cho dễ đọc, viền giữ màu gốc */
+.subject-tag[style*="--stem-s)"] { color: color-mix(in srgb, var(--stem-s) 54%, var(--text-main)) !important; border-color: var(--stem-s); }
+.subject-tag[style*="--stem-t)"] { color: color-mix(in srgb, var(--stem-t) 54%, var(--text-main)) !important; border-color: var(--stem-t); }
+.subject-tag[style*="--stem-e)"] { color: color-mix(in srgb, var(--stem-e) 54%, var(--text-main)) !important; border-color: var(--stem-e); }
+.subject-tag[style*="--stem-m)"] { color: color-mix(in srgb, var(--stem-m) 64%, var(--text-main)) !important; border-color: var(--stem-m); }
+
 /* ---------- Các dải nội dung ---------- */
 .band { padding: 3rem 0; border-top: 1px solid var(--border-color); scroll-margin-top: var(--header-h); }
 .band > h2, .band > div > h2 { margin-bottom: 1.5rem; font-size: 1.7rem; letter-spacing: -0.02em; }

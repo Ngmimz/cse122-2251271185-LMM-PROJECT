@@ -88,7 +88,7 @@
   --text-muted: #9FA8BA;
   --primary: #5B8CFF;
   --primary-hover: #7FA6FF;
-  --primary-soft: rgba(91, 140, 255, 0.16);
+  --primary-soft: rgba(91, 140, 255, 0.12);
   --on-primary: #0B0E14;
 
   --success: #4ADE9B;
@@ -167,7 +167,7 @@ body.modal-open { overflow: hidden; }
 @keyframes popIn { from { opacity: 0; transform: translateY(8px) scale(0.98); } to { opacity: 1; transform: none; } }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
+  *, *::before, *::after { animation-duration: 0.001ms !important; animation-delay: 0s !important; transition-duration: 0.001ms !important; transition-delay: 0s !important; }
 }
 
 
@@ -469,6 +469,8 @@ input[type="color"].form-control { padding: 0.2rem; height: 38px; cursor: pointe
 .data-table tbody tr:last-child td { border-bottom: 0; }
 .data-table .cell-actions { display: flex; gap: 0.35rem; flex-wrap: wrap; justify-content: flex-end; }
 .data-table .col-actions { text-align: right; }
+/* Ô thao tác đặt class ngay trên td (trang Giáo viên): trả về ô bảng để nút nằm giữa hàng, đường kẻ không lệch */
+@media (min-width: 769px) { .data-table td.cell-actions { display: table-cell; text-align: right; } }
 
 .pagination { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.75rem 1rem; border-top: 1px solid var(--border-color); flex-wrap: wrap; font-size: 0.85rem; color: var(--text-muted); }
 
@@ -494,10 +496,11 @@ input[type="color"].form-control { padding: 0.2rem; height: 38px; cursor: pointe
   font-family: var(--font-mono); font-size: 0.75rem; font-weight: 600;
   border-radius: var(--radius-pill); border: 1px solid currentColor;
 }
-.subject-tag[data-code="S"] { color: var(--stem-s); }
-.subject-tag[data-code="T"] { color: var(--stem-t); }
-.subject-tag[data-code="E"] { color: var(--stem-e); }
-.subject-tag[data-code="M"] { color: var(--stem-m); }
+/* Viền giữ đúng màu phân môn, chữ pha đậm hơn để đọc rõ trên cả nền sáng lẫn nền tối */
+.subject-tag[data-code="S"] { color: color-mix(in srgb, var(--stem-s) 54%, var(--text-main)); border-color: var(--stem-s); }
+.subject-tag[data-code="T"] { color: color-mix(in srgb, var(--stem-t) 54%, var(--text-main)); border-color: var(--stem-t); }
+.subject-tag[data-code="E"] { color: color-mix(in srgb, var(--stem-e) 54%, var(--text-main)); border-color: var(--stem-e); }
+.subject-tag[data-code="M"] { color: color-mix(in srgb, var(--stem-m) 64%, var(--text-main)); border-color: var(--stem-m); }
 
 .role-tag { font-size: 0.8rem; white-space: nowrap; padding: 0.14rem 0.6rem; border-radius: var(--radius-pill); background: var(--bg-subtle); border: 1px solid var(--border-color); }
 
