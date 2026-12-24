@@ -300,18 +300,39 @@ body:not(.auth-page) > .app-header nav,
   min-height: 42px;
   padding: 0.55rem 1.2rem;
 }
+@keyframes stWarpShake {
+  0%, 100% { transform: translate(0, 0); }
+  20% { transform: translate(-2px, 1px); }
+  40% { transform: translate(2px, -1px); }
+  60% { transform: translate(-1.5px, -1px); }
+  80% { transform: translate(1.5px, 1px); }
+}
+
 .st-warp-btn {
-  background: color-mix(in srgb, var(--bg-surface) 75%, transparent);
+  position: absolute;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 2;
+  min-height: 34px;
+  padding: 0.35rem 0.85rem;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--bg-surface) 82%, transparent);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   border: 1px solid color-mix(in srgb, var(--primary) 35%, var(--border-strong));
   color: var(--text-main);
   font-family: var(--font-mono);
-  font-size: 0.84rem;
+  font-size: 0.78rem;
+  box-shadow: var(--shadow-sm);
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
   touch-action: none; /* ngón tay xê dịch lúc đang giữ không bị tính là cuộn trang */
+}
+[data-theme="dark"] .st-warp-btn {
+  background: rgba(11, 16, 28, 0.78);
+  border-color: rgba(91, 140, 255, 0.42);
+  color: #F1F4FA;
 }
 .st-warp-btn:hover:not(:disabled) {
   border-color: var(--primary);
@@ -326,6 +347,22 @@ body:not(.auth-page) > .app-header nav,
   box-shadow: 0 0 24px color-mix(in srgb, var(--primary) 55%, transparent);
   transform: scale(0.98);
 }
+.st-warp-btn.is-incursion,
+.st-warp-btn.is-incursion:hover:not(:disabled) {
+  border-color: #FF759F;
+  background: linear-gradient(135deg, #FF2A6D, #8B5CF6);
+  color: #FFFFFF;
+  box-shadow: 0 0 26px rgba(255, 42, 109, 0.55), 0 0 12px rgba(139, 92, 246, 0.45);
+  animation: stWarpShake 0.16s linear infinite;
+}
+.st-warp-btn.is-shattered,
+.st-warp-btn.is-shattered:hover:not(:disabled) {
+  border-color: #7DF9FF;
+  background: linear-gradient(135deg, #00F0FF, #5B8CFF);
+  color: #070B14;
+  box-shadow: 0 0 28px rgba(0, 240, 255, 0.6);
+  animation: none;
+}
 
 .st-hero-visual {
   position: relative;
@@ -335,11 +372,32 @@ body:not(.auth-page) > .app-header nav,
   padding: 0.5rem;
   box-shadow: var(--shadow);
   overflow: hidden;
+  transition: border-color 220ms var(--ease-smooth), box-shadow 220ms var(--ease-smooth);
 }
 [data-theme="dark"] .st-hero-visual {
   background-color: #070B14;
   border-color: rgba(91, 140, 255, 0.28);
   box-shadow: 0 12px 36px rgba(0, 0, 0, 0.5);
+}
+.st-hero-visual.is-incursion {
+  border-color: #FF2A6D;
+  box-shadow: 0 0 0 1px rgba(255, 42, 109, 0.4), 0 12px 38px rgba(255, 42, 109, 0.28), 0 0 24px rgba(139, 92, 246, 0.24);
+}
+.st-hero-visual.is-shattered {
+  border-color: #00F0FF;
+  box-shadow: 0 0 0 1px rgba(0, 240, 255, 0.45), 0 12px 42px rgba(0, 240, 255, 0.32), 0 0 26px rgba(91, 140, 255, 0.28);
+}
+@media (max-width: 420px) {
+  .st-warp-btn {
+    right: 0.55rem;
+    bottom: 0.55rem;
+    min-height: 26px;
+    padding: 0.2rem 0.55rem;
+    font-size: 0.66rem;
+  }
+  #hero-matrix-canvas {
+    aspect-ratio: 640 / 480;
+  }
 }
 #hero-matrix-canvas {
   display: block;
