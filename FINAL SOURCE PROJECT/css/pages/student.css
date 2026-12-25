@@ -1068,6 +1068,49 @@ body.auth-page {
 .st-svg-node.is-dim {
   opacity: 0.38;
 }
+.st-extra-subjects {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+.st-extra-subject-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 36px;
+  padding: 0.35rem 0.75rem;
+  border: 1.5px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--bg-surface);
+  color: var(--text-main);
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease, opacity 0.2s ease;
+}
+.st-extra-subject-pill:hover,
+.st-extra-subject-pill:focus-visible {
+  border-color: var(--primary);
+  background: var(--bg-subtle);
+}
+.st-extra-subject-pill.is-active {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-weight: 600;
+}
+.st-extra-subject-pill.is-dim {
+  opacity: 0.45;
+}
+.st-extra-subject-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
 .st-svg-note {
   margin: 0.75rem 0 0;
   text-align: center;
