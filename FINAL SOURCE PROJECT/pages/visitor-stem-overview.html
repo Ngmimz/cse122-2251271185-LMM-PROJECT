@@ -97,20 +97,85 @@
           <p class="text-muted">Chọn một môn trên sơ đồ để xem nó hỗ trợ ba môn còn lại ra sao.</p>
           <div id="subject-detail" aria-live="polite"></div>
         </div>
-        <svg id="stem-diagram" class="stem-diagram" viewBox="0 0 480 360" role="group" aria-label="Sơ đồ 4 phân môn STEM nối với nhau">
-          <g>
-            <line class="stem-edge" data-a="S" data-b="T" x1="110" y1="80" x2="370" y2="80"/>
-            <line class="stem-edge" data-a="S" data-b="E" x1="110" y1="80" x2="110" y2="260"/>
-            <line class="stem-edge" data-a="S" data-b="M" x1="110" y1="80" x2="370" y2="260"/>
-            <line class="stem-edge" data-a="T" data-b="E" x1="370" y1="80" x2="110" y2="260"/>
-            <line class="stem-edge" data-a="T" data-b="M" x1="370" y1="80" x2="370" y2="260"/>
-            <line class="stem-edge" data-a="E" data-b="M" x1="110" y1="260" x2="370" y2="260"/>
+        <svg id="stem-diagram" class="stem-diagram" viewBox="0 0 440 440" role="group" aria-label="Sơ đồ 4 phân môn STEM nối với nhau">
+          <defs>
+            <filter id="petal-shadow" x="-25%" y="-25%" width="150%" height="150%">
+              <feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#0F172A" flood-opacity="0.16"/>
+            </filter>
+            <filter id="core-shadow" x="-30%" y="-30%" width="160%" height="160%">
+              <feDropShadow dx="0" dy="6" stdDeviation="10" flood-color="#0F172A" flood-opacity="0.22"/>
+            </filter>
+          </defs>
+
+          <!-- Vòng quỹ đạo mảnh nền -->
+          <circle class="pinwheel-orbit" cx="220" cy="220" r="186" fill="none" aria-hidden="true"/>
+
+          <!-- 4 cánh vòng xoắn móc nối xoay chậm quanh tâm (220, 220) -->
+          <g class="pinwheel-rotor">
+            <!-- S: Khoa học (0 deg - trên) -->
+            <g class="stem-node" data-code="S" tabindex="0" role="button" aria-pressed="false" aria-label="Khoa học" style="--node-color: var(--stem-s)">
+              <path class="petal-shape" d="M 178 204 C 154 134, 178 56, 248 56 C 306 56, 326 112, 286 158 C 264 182, 248 176, 232 174 C 204 172, 188 184, 178 204 Z" filter="url(#petal-shadow)"/>
+              <g class="upright-unit">
+                <g class="upright-badge">
+                  <circle cx="232" cy="102" r="21"/>
+                  <text x="232" y="103" text-anchor="middle" dominant-baseline="central" class="stem-node-code">S</text>
+                </g>
+                <g class="upright-label">
+                  <text x="232" y="140" text-anchor="middle" class="stem-node-name">Khoa học</text>
+                </g>
+              </g>
+            </g>
+
+            <!-- T: Công nghệ (90 deg - phải) -->
+            <g class="stem-node" data-code="T" tabindex="0" role="button" aria-pressed="false" aria-label="Công nghệ" style="--node-color: var(--stem-t)">
+              <path class="petal-shape" transform="rotate(90 220 220)" d="M 178 204 C 154 134, 178 56, 248 56 C 306 56, 326 112, 286 158 C 264 182, 248 176, 232 174 C 204 172, 188 184, 178 204 Z" filter="url(#petal-shadow)"/>
+              <g class="upright-unit">
+                <g class="upright-badge">
+                  <circle cx="322" cy="216" r="21"/>
+                  <text x="322" y="217" text-anchor="middle" dominant-baseline="central" class="stem-node-code">T</text>
+                </g>
+                <g class="upright-label">
+                  <text x="322" y="254" text-anchor="middle" class="stem-node-name">Công nghệ</text>
+                </g>
+              </g>
+            </g>
+
+            <!-- M: Toán học (180 deg - dưới) -->
+            <g class="stem-node" data-code="M" tabindex="0" role="button" aria-pressed="false" aria-label="Toán học" style="--node-color: var(--stem-m)">
+              <path class="petal-shape" transform="rotate(180 220 220)" d="M 178 204 C 154 134, 178 56, 248 56 C 306 56, 326 112, 286 158 C 264 182, 248 176, 232 174 C 204 172, 188 184, 178 204 Z" filter="url(#petal-shadow)"/>
+              <g class="upright-unit">
+                <g class="upright-badge">
+                  <circle cx="208" cy="306" r="21"/>
+                  <text x="208" y="307" text-anchor="middle" dominant-baseline="central" class="stem-node-code">M</text>
+                </g>
+                <g class="upright-label">
+                  <text x="208" y="344" text-anchor="middle" class="stem-node-name">Toán học</text>
+                </g>
+              </g>
+            </g>
+
+            <!-- E: Kỹ thuật (270 deg - trái) -->
+            <g class="stem-node" data-code="E" tabindex="0" role="button" aria-pressed="false" aria-label="Kỹ thuật" style="--node-color: var(--stem-e)">
+              <path class="petal-shape" transform="rotate(270 220 220)" d="M 178 204 C 154 134, 178 56, 248 56 C 306 56, 326 112, 286 158 C 264 182, 248 176, 232 174 C 204 172, 188 184, 178 204 Z" filter="url(#petal-shadow)"/>
+              <g class="upright-unit">
+                <g class="upright-badge">
+                  <circle cx="118" cy="192" r="21"/>
+                  <text x="118" y="193" text-anchor="middle" dominant-baseline="central" class="stem-node-code">E</text>
+                </g>
+                <g class="upright-label">
+                  <text x="118" y="230" text-anchor="middle" class="stem-node-name">Kỹ thuật</text>
+                </g>
+              </g>
+            </g>
           </g>
-          <g class="stem-core" aria-hidden="true"><rect x="185" y="148" width="110" height="44" rx="3"/><text x="240" y="175" text-anchor="middle">Dự án</text></g>
-          <g class="stem-node" data-code="S" tabindex="0" role="button" aria-pressed="false" aria-label="Khoa học" style="--node-color: var(--stem-s)"><circle cx="110" cy="80" r="40"/><text x="110" y="90" text-anchor="middle" class="stem-node-code">S</text><text x="110" y="30" text-anchor="middle" class="stem-node-name">Khoa học</text></g>
-          <g class="stem-node" data-code="T" tabindex="0" role="button" aria-pressed="false" aria-label="Công nghệ" style="--node-color: var(--stem-t)"><circle cx="370" cy="80" r="40"/><text x="370" y="90" text-anchor="middle" class="stem-node-code">T</text><text x="370" y="30" text-anchor="middle" class="stem-node-name">Công nghệ</text></g>
-          <g class="stem-node" data-code="E" tabindex="0" role="button" aria-pressed="false" aria-label="Kỹ thuật" style="--node-color: var(--stem-e)"><circle cx="110" cy="260" r="40"/><text x="110" y="270" text-anchor="middle" class="stem-node-code">E</text><text x="110" y="324" text-anchor="middle" class="stem-node-name">Kỹ thuật</text></g>
-          <g class="stem-node" data-code="M" tabindex="0" role="button" aria-pressed="false" aria-label="Toán học" style="--node-color: var(--stem-m)"><circle cx="370" cy="260" r="40"/><text x="370" y="270" text-anchor="middle" class="stem-node-code">M</text><text x="370" y="324" text-anchor="middle" class="stem-node-name">Toán học</text></g>
+
+          <!-- Lõi tròn trung tâm đứng yên -->
+          <g class="stem-core" aria-hidden="true">
+            <circle class="hub-ring" cx="220" cy="220" r="54" fill="none"/>
+            <circle class="hub-disc" cx="220" cy="220" r="46" filter="url(#core-shadow)"/>
+            <text class="hub-kicker" x="220" y="211" text-anchor="middle">Dự án</text>
+            <text class="hub-title" x="220" y="234" text-anchor="middle">STEM</text>
+          </g>
         </svg>
       </section>
 
