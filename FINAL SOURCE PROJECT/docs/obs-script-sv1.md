@@ -12,7 +12,7 @@
 > *"Xin chào thầy/cô và các bạn. Em là [Họ tên], phụ trách vai trò SV1 – Cổng Học sinh và Điều hướng lõi của dự án StemQuest (CSE122 · BTL-36). Sau đây em xin demo trực tiếp luồng nghiệp vụ của 8 trang mình phụ trách, giải thích các đoạn code trọng tâm và thực hiện live-code trực tiếp."*
 
 1. **00:15 – 00:45 · `index.html` & `pages/login.html` (Xác thực & Chặn tài khoản khóa):**
-   - Mở `index.html` trên Live Server: di chuột nhẹ qua khối Canvas núi ma trận pixel halftone (`#hero-matrix-canvas`), bấm nút chuyển Sáng/Tối ở góc phải để thấy Canvas tự vẽ lại theo theme.
+   - Mở `index.html` trên Live Server: di chuột nhẹ qua khối Canvas chữ STEM ghép từ ma trận điểm ảnh halftone (`#hero-matrix-canvas`), bấm nút chuyển Sáng/Tối ở góc phải để thấy Canvas tự vẽ lại theo theme.
    - Bấm **Đăng nhập** → vào `pages/login.html`.
    - Gõ thử `student03` / `123456` rồi bấm **Đăng nhập** → chỉ rõ thông báo lỗi đỏ *"Tài khoản này đã bị vô hiệu hóa"* (kiểm chứng chặn tài khoản `disabled`).
    - Bấm nút **Điền nhanh** ở dòng `student01` → form tự điền `student01 / 123456` → bấm **Đăng nhập** → hệ thống chuyển thẳng vào `pages/student-dashboard.html`.
@@ -44,21 +44,22 @@
 Mở sẵn 3 tệp sau trong VS Code và thuyết minh theo đúng tên hàm & số dòng thực tế:
 
 ### 1. Đồng hồ đếm ngược & Tự khóa khi hết giờ (`js/modules/student-arena.js`)
-- **`formatTimer(totalSeconds)` (dòng 115–120):** Chuyển số giây sang định dạng `MM:SS` (`padStart(2, '0')`).
-- **`syncTimerDisplay()` (dòng 197–213):** Cập nhật `#challenge-timer`, tự đổi class `.is-warning` (màu cam khi `<= 60s`) và `.is-expired` (màu đỏ nhấp nháy khi `<= 15s` hoặc hết giờ).
-- **`startChallenge()` (dòng 386–426):** Mở khóa `#challenge-fieldset`, khởi tạo `arenaState.timerId = setInterval(..., 1000)` trừ 1 giây mỗi nhịp; khi `remainingSec <= 0` gọi ngay `handleTimeout()`.
-- **`handleTimeout()` (dòng 365–384):** Gọi `stopCountdown()` (`clearInterval`), khóa cứng `#challenge-fieldset.disabled = true`, đổi nhãn trạng thái sang **Hết giờ** (`.badge-rejected`) và mở nút cho học sinh thử lại từ Bước 1.
+- **`formatTimer(totalSeconds)` (dòng 116–121):** Chuyển số giây sang định dạng `MM:SS` (`padStart(2, '0')`).
+- **`syncTimerDisplay()` (dòng 198–214):** Cập nhật `#challenge-timer`, tự đổi class `.is-warning` (màu cam khi `<= 60s`) và `.is-expired` (màu đỏ nhấp nháy khi `<= 15s` hoặc hết giờ).
+- **`startChallenge()` (dòng 387–419):** Mở khóa `#challenge-fieldset`, đặt lại 4 bước và gọi `runCountdown()`.
+- **`runCountdown()` (dòng 422–438):** Xóa bộ đếm cũ, tính mốc `deadline = Date.now() + arenaState.remainingSec * 1000` để đếm theo giờ thực (không bị trôi khi tab ẩn); khi `remainingSec <= 0` gọi ngay `handleTimeout()`.
+- **`handleTimeout()` (dòng 366–385):** Gọi `stopCountdown()` (`clearInterval`), khóa cứng `#challenge-fieldset.disabled = true`, đổi nhãn trạng thái sang **Hết giờ** (`.badge-rejected`) và hiện nút **Thử lại** nằm ngoài `fieldset` để học sinh làm lại từ Bước 1.
 
 ### 2. Vẽ biểu đồ vòng tròn tiến độ Canvas 2D (`js/modules/student-dashboard.js`)
-- **`drawProgressCanvas(metrics)` (dòng 96–199):**
-  - Xử lý màn hình sắc nét Retina bằng `const dpr = Math.min(window.devicePixelRatio || 1, 2)` và `ctx.setTransform(dpr, 0, 0, dpr, 0, 0)` (dòng 103–109).
-  - Đọc trực tiếp biến màu CSS `:root` qua `readToken('--stem-s/t/e/m')` và `--primary` (dòng 119–129), đồng thời lắng nghe sự kiện `themechange` (dòng 485) để tự vẽ lại khi bật/tắt Dark Mode.
-  - Vẽ vòng cung ngoài phân đoạn theo số nhiệm vụ đã hoàn thành của từng phân môn `S – T – E – M` (dòng 145–160) và vẽ con số phần trăm ở tâm bằng font `JetBrains Mono` (dòng 186–198).
+- **`drawProgressCanvas(metrics)` (dòng 119–229):**
+  - Xử lý màn hình sắc nét Retina bằng `const dpr = Math.min(window.devicePixelRatio || 1, 2)` và `ctx.setTransform(dpr, 0, 0, dpr, 0, 0)` (dòng 126–132).
+  - Đọc trực tiếp biến màu CSS `:root` qua `readToken('--stem-s/t/e/m')` và `--primary` (dòng 142–152), đồng thời lắng nghe sự kiện `themechange` (dòng 529) để tự vẽ lại khi bật/tắt Dark Mode.
+  - Vẽ vòng cung ngoài phân đoạn theo danh sách phân môn động (`S – T – E – M` và phân môn mở rộng do Admin thêm, dòng 174–190) và vẽ con số phần trăm ở tâm bằng font `JetBrains Mono` (dòng 215–228).
 
 ### 3. Tương tác Sơ đồ SVG Liên môn & Cập nhật `tasks` (`js/modules/student-project.js`)
-- **`bindProjectEvents()` (dòng 245–293):** Gắn đồng thời sự kiện `click` và bàn phím `Enter` / `Space` cho 4 nút `.st-svg-node` (`#node-s`, `#node-t`, `#node-e`, `#node-m`), đọc thuộc tính `node.dataset.subject` để bật/tắt `projectState.activeSubjectFilter`.
-- **`syncSvgVisualState()` (dòng 54–84):** Đồng bộ class `.is-active` / `.is-dim` và `aria-pressed` trên cả nút SVG lẫn đường nối `.st-svg-links line`, cập nhật dòng chú thích `#svg-filter-note`.
-- **`handleTaskToggle(taskId, checked, checkboxEl)` (dòng 215–242):** Khi học sinh tick checkbox, gọi `await update('tasks', taskId, { status: checked ? 'completed' : 'in_progress' })` qua `js/api.js` (tự ghi lên JSON Server nếu bật hoặc fallback LocalStorage), sau đó vẽ lại bảng và hiện Toast xác nhận.
+- **`bindProjectEvents()` (dòng 344–385):** Gắn đồng thời sự kiện `click` và bàn phím `Enter` / `Space` cho 4 nút `.st-svg-node` (`#node-s`, `#node-t`, `#node-e`, `#node-m`), đọc thuộc tính `node.dataset.subject` để bật/tắt `projectState.activeSubjectFilter` (đồng bộ cùng thanh phân môn mở rộng `renderExtraSubjectFilters()` dòng 73–124).
+- **`syncSvgVisualState()` (dòng 127–169):** Đồng bộ class `.is-active` / `.is-dim` và `aria-pressed` trên cả nút SVG, đường nối `.st-svg-links line` và các nút phân môn mở rộng, cập nhật dòng chú thích `#svg-filter-note`.
+- **`handleTaskToggle(taskId, checked, checkboxEl)` (dòng 303–341):** Kiểm tra quyền sở hữu nhiệm vụ và trạng thái dự án đang mở, sau đó gọi `await update('tasks', taskId, { status: checked ? 'completed' : 'in_progress' })` qua `js/api.js` (tự ghi lên JSON Server nếu bật hoặc fallback LocalStorage), rồi vẽ lại bảng và hiện Toast xác nhận.
 
 ---
 
@@ -82,7 +83,7 @@ Chọn **1 trong 2 phương án** dưới đây (thao tác chỉ mất 30–45 g
 4. **Kết quả minh chứng:** Bộ đếm thẻ Flashcard tăng ngay từ `1 / 8` lên **`1 / 9`**; bấm **Thẻ tiếp theo** đến thẻ thứ 9 và bấm **Lật thẻ** để thấy câu hỏi & lời giải thích mới vừa code hiển thị hoạt động thật.
 
 ### Phương án B (Dự phòng) — Đổi ngưỡng Validation độ dài báo cáo trong `js/modules/student-submission.js`
-1. Mở tệp `js/modules/student-submission.js`, kéo tới **dòng 345–347**:
+1. Mở tệp `js/modules/student-submission.js`, kéo tới **dòng 351–353**:
    ```js
    : content.length < 20
      ? `Nội dung báo cáo cần tối thiểu 20 ký tự (hiện có ${content.length} ký tự).`
@@ -101,7 +102,7 @@ Chọn **1 trong 2 phương án** dưới đây (thao tác chỉ mất 30–45 g
 ### Checklist 6 điểm kiểm tra trước khi bấm `Start Recording` trên OBS
 - [ ] **VS Code:** Phóng to cỡ chữ lên `16px–18px` (`Ctrl + +`), đóng các tab không liên quan, mở sẵn 3 tệp `student-arena.js`, `student-dashboard.js`, `student-project.js`.
 - [ ] **Dữ liệu sạch:** Bấm nút `● DEMO` góc dưới trái → chọn **Nạp lại dữ liệu mẫu**, kiểm tra `forceError = tắt`, `forceEmpty = tắt`, `Độ trễ (delayMs) = 0 ms`.
-- [ ] **Máy chủ chạy ổn định:** Chạy sẵn Live Server (và chạy thêm `npx json-server@0.17.4 --watch db.json --port 3000` nếu muốn minh họa lưu trực tiếp vào `db.json`).
+- [ ] **Máy chủ chạy ổn định:** Chạy sẵn Live Server (và chạy thêm `npx json-server@0.17.4 db.json --port 3000` nếu muốn minh họa lưu trực tiếp vào `db.json`, không dùng `--watch`).
 - [ ] **Trình duyệt sạch:** Đóng các tab cá nhân, bật chế độ zoom `100%`, đảm bảo DevTools Console không có lỗi đỏ.
 - [ ] **Âm thanh & Webcam:** Bật webcam khung nhỏ góc dưới phải (không che nút `● DEMO` ở góc dưới trái), thử thu âm 5 giây kiểm tra mic rõ tiếng, không rè.
 - [ ] **Ẩn thông báo máy tính:** Bật chế độ *Do Not Disturb / Focus Assist* trên Windows để tránh thông báo Zalo/Discord bật lên giữa video.

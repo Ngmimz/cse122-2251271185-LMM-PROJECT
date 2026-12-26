@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Đăng ký tài khoản Học sinh hoặc Giáo viên trên nền tảng học tập STEM tích hợp StemQuest.">
+  <title>Đăng ký tài khoản · StemQuest</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/icons/favicon.svg">
+  <script>document.documentElement.setAttribute('data-theme', localStorage.getItem('stemquest_theme') === 'dark' ? 'dark' : 'light'); document.documentElement.setAttribute('data-font-size', localStorage.getItem('stemquest_font_size') || 'medium');</script>
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/pages/teacher.css">
+  <link rel="stylesheet" href="../css/responsive.css">
+  <script type="module" src="../js/modules/register-reset.js"></script>
+</head>
+<body data-page="register">
+  <div class="app-shell" id="app">
+    <header id="app-header" class="app-header"></header>
+    <aside id="app-sidebar" class="app-sidebar"></aside>
+    <main class="app-main" id="main-content">
+      <div class="tc-auth-shell">
+        <section class="tc-auth-brand-panel" aria-label="Giới thiệu vai trò trên StemQuest">
+          <div class="tc-auth-grid-bg" aria-hidden="true"></div>
+          <div class="tc-auth-brand-top">
+            <span class="eyebrow">Học tập liên môn STEM · Cấp THCS/THPT</span>
+          </div>
+          <div class="tc-auth-brand-body">
+            <h2 class="tc-auth-headline">Một tài khoản, <span>bốn lĩnh vực</span> Khoa học – Công nghệ – Kỹ thuật – Toán học.</h2>
+            <p class="tc-auth-lead">Chọn đúng vai trò để truy cập bảng điều khiển dự án, đấu trường thử thách 4 bước, nộp sản phẩm và chấm điểm rubric minh bạch.</p>
+            <ul class="tc-auth-feature-list">
+              <li class="tc-auth-feature-item">
+                <span class="tc-auth-feature-code">HS</span>
+                <span>Theo dõi nhiệm vụ S-T-E-M, thi đấu tính giờ 4 chặng và xem phản hồi điểm số tức thì.</span>
+              </li>
+              <li class="tc-auth-feature-item">
+                <span class="tc-auth-feature-code">GV</span>
+                <span>Thiết kế dự án theo giai đoạn, biên soạn thử thách, chấm điểm rubric và xem BXH Canvas.</span>
+              </li>
+            </ul>
+          </div>
+          <div class="tc-auth-brand-foot">
+            Đã có tài khoản? <a href="./login.html" style="color:#FFFFFF;text-decoration:underline">Đăng nhập ngay</a> · <a href="../index.html" style="color:#C7CBD4">Về trang chủ</a>
+          </div>
+        </section>
+
+        <section class="tc-auth-form-panel" aria-labelledby="register-heading">
+          <div class="tc-auth-card">
+            <h1 id="register-heading">Đăng ký tài khoản</h1>
+            <p class="tc-muted-copy mb-2">Tài khoản mới được kích hoạt ngay để trải nghiệm hệ thống.</p>
+
+            <form id="register-form" novalidate autocomplete="off">
+              <fieldset class="tc-role-fieldset">
+                <legend class="form-label">Vai trò tham gia <span aria-hidden="true">*</span></legend>
+                <div class="tc-role-selector">
+                  <div class="tc-role-option">
+                    <input type="radio" id="role-student" name="role" value="student" checked>
+                    <label for="role-student">
+                      <span class="tc-role-title">Học sinh</span>
+                      <span class="tc-role-desc">Thực hiện dự án &amp; thi đấu</span>
+                    </label>
+                  </div>
+                  <div class="tc-role-option">
+                    <input type="radio" id="role-teacher" name="role" value="teacher">
+                    <label for="role-teacher">
+                      <span class="tc-role-title">Giáo viên</span>
+                      <span class="tc-role-desc">Thiết kế &amp; chấm điểm lớp</span>
+                    </label>
+                  </div>
+                </div>
+              </fieldset>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="reg-fullname">Họ và tên <span aria-hidden="true">*</span></label>
+                  <input type="text" id="reg-fullname" name="fullName" class="form-control" placeholder="Nguyễn Văn An" required>
+                  <span class="form-error" id="err-fullname"></span>
+                </div>
+                <div class="form-group">
+                  <label for="reg-username">Tên đăng nhập <span aria-hidden="true">*</span></label>
+                  <input type="text" id="reg-username" name="username" class="form-control" placeholder="an.nguyen" required>
+                  <span class="form-error" id="err-username"></span>
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="reg-email">Email <span aria-hidden="true">*</span></label>
+                  <input type="email" id="reg-email" name="email" class="form-control" placeholder="an@stemquest.edu.vn" required>
+                  <span class="form-error" id="err-email"></span>
+                </div>
+                <div class="form-group" id="class-group">
+                  <label for="reg-class">Lớp phụ trách / theo học</label>
+                  <select id="reg-class" name="classId" class="form-control">
+                    <option value="10A1">Lớp 10A1</option>
+                    <option value="10A2">Lớp 10A2</option>
+                    <option value="11B1">Lớp 11B1</option>
+                    <option value="9A3">Lớp 9A3</option>
+                    <option value="12C1">Lớp 12C1</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="reg-password">Mật khẩu <span aria-hidden="true">*</span></label>
+                  <input type="password" id="reg-password" name="password" class="form-control" placeholder="Tối thiểu 6 ký tự" required>
+                  <span class="form-error" id="err-password"></span>
+                </div>
+                <div class="form-group">
+                  <label for="reg-confirm">Nhập lại mật khẩu <span aria-hidden="true">*</span></label>
+                  <input type="password" id="reg-confirm" name="confirmPassword" class="form-control" placeholder="Xác nhận mật khẩu" required>
+                  <span class="form-error" id="err-confirm"></span>
+                </div>
+              </div>
+
+              <div id="register-submit-status" class="form-error mb-2" role="alert" aria-live="polite"></div>
+
+              <button type="submit" class="btn btn-primary btn-block" id="register-submit-btn">Tạo tài khoản &amp; vào hệ thống</button>
+
+              <p class="tc-muted-copy mt-2" style="text-align:center">
+                Đã có tài khoản? <a href="./login.html">Đăng nhập</a> · <a href="./forgot-password.html">Quên mật khẩu?</a>
+              </p>
+            </form>
+          </div>
+        </section>
+      </div>
+    </main>
+    <footer id="app-footer" class="app-footer"></footer>
+  </div>
+</body>
+</html>

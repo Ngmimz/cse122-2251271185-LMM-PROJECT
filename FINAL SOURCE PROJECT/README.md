@@ -25,8 +25,8 @@ Không dùng Bootstrap, Tailwind, jQuery, Chart.js hay bất kỳ thư viện UI
 | | Tệp JS phụ trách | Thực thể `db.json` |
 |---|---|---|
 | **SV1** | `js/main.js`, `modules/auth.js`, `modules/student-dashboard.js`, `modules/student-arena.js`, `modules/student-project.js`, `modules/student-submission.js` | projects (R), tasks (C/R/U), challenges (R), submissions (C/R/U), scores (R) |
-| **SV2** | `js/leaderboard.js`, `modules/teacher-dashboard.js`, `modules/teacher-projects.js`, `modules/teacher-challenges.js`, `modules/teacher-grading.js`, `modules/notifications.js` | projects, tasks, challenges (C/R/U/D mềm), submissions (R/U), scores (C/R/U) |
-| **SV3** | `js/api.js`, `modules/admin-dashboard.js`, `modules/admin-users.js`, `modules/admin-config.js`, `modules/visitor.js`, `modules/profile-settings.js`, `modules/challenge-trial.js`, tiện ích `modules/activity.js`, `modules/subjects.js` | users (C/R/U/D mềm), subjects (C/R/U/vô hiệu hóa), badges (C/R/U/D mềm), feedbacks (C/R/U), programConfig (R/U), thống kê toàn bộ |
+| **SV2** | `js/leaderboard.js`, `modules/teacher-dashboard.js`, `modules/teacher-projects.js`, `modules/teacher-challenges.js`, `modules/teacher-grading.js`, `modules/teacher-leaderboard.js`, `modules/register-reset.js`, `modules/notifications.js` | projects, tasks, challenges (C/R/U/D mềm), submissions (R/U), scores (C/R/U) |
+| **SV3** | `js/api.js`, `js/api-probe.js`, `modules/admin-dashboard.js`, `modules/admin-users.js`, `modules/admin-config.js`, `modules/visitor.js`, `modules/profile-settings.js`, `modules/challenge-trial.js`, tiện ích `modules/activity.js`, `modules/subjects.js`, `modules/form-focus.js` | users (C/R/U/D mềm), subjects (C/R/U/vô hiệu hóa), badges (C/R/U/D mềm), feedbacks (C/R/U), programConfig (R/U), thống kê toàn bộ |
 
 Tệp dùng chung (`css/style.css`, `css/responsive.css`, `db.json`, `js/seed-data.js`) chỉ sửa khi cả nhóm đã thống nhất, mỗi người tự giữ tệp `css/pages/*.css` và `js/modules/*.js` của mình để tránh xung đột Git.
 
@@ -52,14 +52,15 @@ Nút **● DEMO** ở góc trái dưới mỗi trang cho phép: đăng nhập nh
 2. Chuột phải `index.html` → **Open with Live Server**.
 3. Khi mở tab, `js/api.js` dò `http://localhost:3000` một lần trong 800 ms; không có server thì đọc/ghi LocalStorage cho cả phiên (dữ liệu mồi từ `js/seed-data.js`).
 
-Lần dò này để lại đúng 1 dòng đỏ `ERR_CONNECTION_REFUSED` trong Console; các trang mở sau trong cùng tab không còn. Bản đưa lên mạng (`https`) không dò.
+Lần dò chạy trong Web Worker (`js/api-probe.js`) nên không để lại dòng đỏ `ERR_CONNECTION_REFUSED` trong Console khi server tắt. Riêng trình duyệt nhân WebKit (như Safari) vẫn ghi một dòng cho mỗi tab, web chạy bình thường. Bản đưa lên mạng (`https`) không dò.
 
 ### Cách 2 – Live Server + JSON Server (dữ liệu ghi thẳng vào `db.json`)
 ```bash
-npx json-server@0.17.4 --watch db.json --port 3000
+npx json-server@0.17.4 db.json --port 3000
 ```
 Giữ cửa sổ terminal này, sau đó mở trang bằng Live Server như Cách 1. Trang **Cài đặt → Dữ liệu trình diễn** cho biết đang dùng nguồn dữ liệu nào. Nếu bật JSON Server sau khi đã mở web, bấm **Kiểm tra lại** ở đó hoặc mở tab mới.
 
+- Không cần thêm `--watch`: có cờ này, JSON Server tự khởi động lại khi hai lần ghi đến quá sát nhau. `js/api.js` đã giãn các lần ghi nên lỡ dùng vẫn chạy đúng. Muốn sửa tay `db.json` thì tắt server, sửa, rồi chạy lại lệnh trên.
 - `.vscode/settings.json` bảo Live Server bỏ qua `db.json`. Thiếu nó, mỗi lần web ghi dữ liệu trang sẽ tự tải lại giữa chừng. Tệp này có ở cả thư mục gốc repo và thư mục chứa `index.html`, nên mở thư mục nào trong hai thư mục đó bằng VS Code cũng được.
 - Mọi bản ghi đọc/ghi qua JSON Server được chép sang LocalStorage, nên khi server tắt web chạy tiếp với dữ liệu mới nhất. Thay đổi làm lúc server tắt chỉ nằm trong LocalStorage, không tự ghi ngược vào `db.json`.
 
@@ -70,7 +71,7 @@ Sau khi sửa `db.json`, sinh lại tệp seed (PowerShell, chạy ở thư mụ
 ```powershell
 $raw = Get-Content db.json -Raw -Encoding UTF8; $out = "// Tệp sinh tự động từ db.json — KHÔNG sửa tay.`nexport const DEFAULT_DB = " + $raw.TrimEnd() + ";`n"; [IO.File]::WriteAllText("$PWD\js\seed-data.js", $out, (New-Object Text.UTF8Encoding $false))
 ```
-Sau đó tăng `DB_VERSION` trong `js/api.js` để mọi trình duyệt tự nạp lại dữ liệu mới, hoặc bấm **Nạp lại dữ liệu mẫu** (thanh DEMO hoặc trang Cài đặt) trên máy của bạn.
+Sau đó bấm **Nạp lại dữ liệu mẫu** (thanh DEMO hoặc trang Cài đặt) trên máy của bạn. Chỉ tăng `DB_VERSION` trong `js/api.js` khi cả nhóm đồng ý: mọi trình duyệt sẽ tự nạp dữ liệu mới và mất những gì đã nhập thử.
 
 ## 4. Cấu trúc thư mục
 
@@ -86,6 +87,7 @@ Sau đó tăng `DB_VERSION` trong `js/api.js` để mọi trình duyệt tự n�
 ├── js/
 │   ├── seed-data.js         # DEFAULT_DB = nội dung db.json
 │   ├── api.js               # CRUD + fallback LocalStorage + 9 trạng thái dữ liệu
+│   ├── api-probe.js         # Web Worker dò JSON Server, server tắt thì Console vẫn sạch
 │   ├── main.js              # initApp, Role Guard, Toast, Modal, renderState
 │   ├── leaderboard.js       # Canvas xếp hạng (SV2)
 │   └── modules/             # Mỗi trang một module

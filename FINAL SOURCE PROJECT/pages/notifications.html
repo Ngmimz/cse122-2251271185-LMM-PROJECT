@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Trung tâm thông báo kết quả chấm điểm, bài nộp mới, dự án và nhắc nhở STEM.">
+  <title>Trung tâm Thông báo · StemQuest</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/icons/favicon.svg">
+  <script>document.documentElement.setAttribute('data-theme', localStorage.getItem('stemquest_theme') === 'dark' ? 'dark' : 'light'); document.documentElement.setAttribute('data-font-size', localStorage.getItem('stemquest_font_size') || 'medium');</script>
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/pages/teacher.css">
+  <link rel="stylesheet" href="../css/responsive.css">
+  <script type="module" src="../js/modules/notifications.js"></script>
+</head>
+<body data-page="notifications">
+  <div class="app-shell" id="app">
+    <header id="app-header" class="app-header"></header>
+    <aside id="app-sidebar" class="app-sidebar"></aside>
+    <main class="app-main" id="main-content">
+      <header class="page-header">
+        <div>
+          <h1>Trung tâm Thông báo</h1>
+          <p id="notify-subtitle">Theo dõi bài nộp, điểm số mới và nhắc nhở tiến độ STEM.</p>
+        </div>
+        <div class="btn-group">
+          <button type="button" class="btn btn-secondary" id="mark-all-read-btn">Đánh dấu tất cả đã đọc</button>
+          <button type="button" class="btn btn-primary hidden" id="compose-notify-btn">Gửi thông báo mới</button>
+        </div>
+      </header>
+
+      <section class="tc-toolbar" aria-label="Bộ lọc thông báo">
+        <div class="tc-toolbar-group">
+          <div class="tc-filter-tabs" role="tablist" aria-label="Trạng thái đọc">
+            <button type="button" class="tc-filter-tab is-active" data-filter="all" role="tab" aria-selected="true">Tất cả</button>
+            <button type="button" class="tc-filter-tab" data-filter="unread" role="tab" aria-selected="false">Chưa đọc (<span id="unread-tab-count">0</span>)</button>
+            <button type="button" class="tc-filter-tab" data-filter="read" role="tab" aria-selected="false">Đã đọc</button>
+            <button type="button" class="tc-filter-tab" data-filter="archived" role="tab" aria-selected="false">Lưu trữ</button>
+          </div>
+          <label class="sr-only" for="notify-scope">Phạm vi thông báo</label>
+          <select id="notify-scope" class="form-control hidden" aria-label="Phạm vi thông báo">
+            <option value="mine">Thông báo của tôi</option>
+            <option value="all">Toàn hệ thống</option>
+          </select>
+        </div>
+        <div class="tc-toolbar-group">
+          <label class="sr-only" for="notify-search">Tìm thông báo</label>
+          <input type="search" id="notify-search" class="form-control tc-search-input" placeholder="Tìm theo tiêu đề hoặc nội dung..." autocomplete="off">
+        </div>
+      </section>
+
+      <section id="notify-state" aria-live="polite"></section>
+      <section class="tc-notify-list" id="notify-list" aria-label="Danh sách thông báo"></section>
+    </main>
+    <footer id="app-footer" class="app-footer"></footer>
+  </div>
+</body>
+</html>

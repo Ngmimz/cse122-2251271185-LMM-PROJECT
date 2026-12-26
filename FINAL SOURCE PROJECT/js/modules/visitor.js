@@ -8,8 +8,9 @@ import {
   initApp, escapeHTML, renderState, showToast, statusBadge,
   pageUrl, isValidEmail, setFieldError, debounce, ROLES
 } from '../main.js';
-import { STEM, compareSubjects, colorVar, applySubjectColors, shortName } from './subjects.js';
+import { STEM, compareSubjects, colorVar, applySubjectColors, shortName, projectSubjectIds } from './subjects.js';
 import { startTrial } from './challenge-trial.js';
+import { showInvalid } from './form-focus.js';
 
 /* Ví dụ minh họa mối liên kết giữa các phân môn (dùng cho sơ đồ SVG) */
 const LINKS = {
@@ -103,7 +104,7 @@ function renderSubjectDetail(box, code, data, subjectByCode) {
     return;
   }
   const tasks = data.tasks.filter((t) => t.subjectId === subject.id);
-  const projectCount = new Set(tasks.map((t) => t.projectId)).size;
+  const projectCount = data.projects.filter((p) => projectSubjectIds(p, data.tasks).includes(subject.id)).length;
   const challengeCount = data.challenges.filter((c) => c.subjectId === subject.id && c.status === 'active').length;
   box.innerHTML = `
     <h3>${escapeHTML(subject.name)} trong StemQuest</h3>
@@ -126,8 +127,7 @@ function renderFeaturedProjects(box, { projects, tasks, subjects }) {
     return;
   }
   box.innerHTML = `<div class="grid-3">${visible.map((project) => {
-    const used = [...new Set(tasks.filter((t) => t.projectId === project.id).map((t) => t.subjectId))]
-      .map((id) => subjectById[id]).filter(Boolean).sort(compareSubjects);
+    const used = projectSubjectIds(project, tasks).map((id) => subjectById[id]).filter(Boolean).sort(compareSubjects);
     return `
       <article class="card project-card">
         <div class="flex flex-wrap">${used.map(subjectTag).join('')}</div>
@@ -384,7 +384,7 @@ async function initTopicFeedback({ user }) {
     const invalid = Object.keys(rules).filter((name) => !validate(name));
     if (invalid.length) {
       const first = fields[invalid[0]];
-      (first.querySelector('input') || first).focus();
+      showInvalid(first.querySelector('input') || first);
       return;
     }
     submitBtn.disabled = true;

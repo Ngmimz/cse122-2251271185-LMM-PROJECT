@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Chấm điểm sản phẩm STEM của học sinh theo rubric 4 tiêu chí, đồng bộ điểm số và gửi thông báo tự động.">
+  <title>Chấm điểm Sản phẩm · StemQuest</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/icons/favicon.svg">
+  <script>document.documentElement.setAttribute('data-theme', localStorage.getItem('stemquest_theme') === 'dark' ? 'dark' : 'light'); document.documentElement.setAttribute('data-font-size', localStorage.getItem('stemquest_font_size') || 'medium');</script>
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/pages/teacher.css">
+  <link rel="stylesheet" href="../css/responsive.css">
+  <script type="module" src="../js/modules/teacher-grading.js"></script>
+</head>
+<body data-page="teacher-grading">
+  <div class="app-shell" id="app">
+    <header id="app-header" class="app-header"></header>
+    <aside id="app-sidebar" class="app-sidebar"></aside>
+    <main class="app-main" id="main-content">
+      <header class="page-header">
+        <div>
+          <h1>Chấm điểm Sản phẩm</h1>
+          <p>Đánh giá bài nộp theo rubric 4 tiêu chí, đồng bộ điểm BXH và gửi thông báo cho học sinh.</p>
+        </div>
+        <div class="btn-group">
+          <a class="btn btn-secondary" href="./teacher-leaderboard.html">Xem Bảng xếp hạng</a>
+        </div>
+      </header>
+
+      <section class="tc-kpi-strip" aria-label="Thống kê bài nộp">
+        <div class="tc-kpi-item">
+          <div class="tc-kpi-label">Chờ chấm</div>
+          <div class="tc-kpi-value" id="grade-stat-pending">0</div>
+          <div class="tc-kpi-meta is-warn">Cần phản hồi</div>
+        </div>
+        <div class="tc-kpi-item">
+          <div class="tc-kpi-label">Đã hoàn tất</div>
+          <div class="tc-kpi-value" id="grade-stat-completed">0</div>
+          <div class="tc-kpi-meta is-up">Đã cộng điểm vào BXH</div>
+        </div>
+        <div class="tc-kpi-item">
+          <div class="tc-kpi-label">Cần làm lại</div>
+          <div class="tc-kpi-value" id="grade-stat-rejected">0</div>
+          <div class="tc-kpi-meta">Yêu cầu nộp lại</div>
+        </div>
+        <div class="tc-kpi-item">
+          <div class="tc-kpi-label">Điểm trung bình</div>
+          <div class="tc-kpi-value" id="grade-stat-avg">0</div>
+          <div class="tc-kpi-meta">Thang điểm 100</div>
+        </div>
+      </section>
+
+      <section class="tc-toolbar" aria-label="Bộ lọc bài nộp">
+        <div class="tc-toolbar-group">
+          <div class="tc-filter-tabs" role="tablist" aria-label="Trạng thái bài nộp">
+            <button type="button" class="tc-filter-tab is-active" data-status="all" role="tab" aria-selected="true">Tất cả</button>
+            <button type="button" class="tc-filter-tab" data-status="pending" role="tab" aria-selected="false">Chờ chấm</button>
+            <button type="button" class="tc-filter-tab" data-status="completed" role="tab" aria-selected="false">Đã chấm</button>
+            <button type="button" class="tc-filter-tab" data-status="rejected" role="tab" aria-selected="false">Từ chối</button>
+          </div>
+          <label class="sr-only" for="grading-type">Loại bài nộp</label>
+          <select id="grading-type" class="form-control" aria-label="Lọc theo loại bài nộp">
+            <option value="">Mọi loại bài</option>
+            <option value="project">Báo cáo dự án</option>
+            <option value="challenge">Bài giải thử thách</option>
+          </select>
+        </div>
+        <div class="tc-toolbar-group">
+          <label class="sr-only" for="grading-search">Tìm bài nộp</label>
+          <input type="search" id="grading-search" class="form-control tc-search-input" placeholder="Tìm tên học sinh hoặc tên bài..." autocomplete="off">
+        </div>
+      </section>
+
+      <div id="grading-state"></div>
+
+      <section class="card" aria-label="Danh sách bài nộp">
+        <div class="card-body">
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Học sinh &amp; Lớp</th>
+                  <th>Dự án / Thử thách</th>
+                  <th>Loại</th>
+                  <th>Ngày nộp</th>
+                  <th>Trạng thái</th>
+                  <th>Điểm</th>
+                  <th class="col-actions">Thao tác</th>
+                </tr>
+              </thead>
+              <tbody id="grading-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+    <footer id="app-footer" class="app-footer"></footer>
+  </div>
+</body>
+</html>

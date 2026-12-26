@@ -20,7 +20,8 @@ import {
   escapeHTML,
   isValidEmail,
   setFieldError,
-  showToast
+  showToast,
+  confirmDialog
 } from '../main.js';
 
 /* ---------- Tiện ích đọc biến màu CSS hiện hành ---------- */
@@ -43,6 +44,11 @@ function safeRedirectTarget(rawRedirect, fallbackRole) {
     if (resolved.pathname.endsWith('/login.html') || resolved.pathname.endsWith('/403.html')) {
       return defaultHref;
     }
+    // Trang của vai trò khác thì về Dashboard của mình, tránh rơi vào 403
+    const page = resolved.pathname.split('/').pop();
+    const owner = (/^(student|teacher|admin)-/.exec(page) || [])[1];
+    const allowed = !owner || owner === fallbackRole || (owner === 'teacher' && fallbackRole === 'admin');
+    if (!allowed || (page === 'notifications.html' && fallbackRole === 'guest')) return defaultHref;
     return resolved.pathname + resolved.search + resolved.hash;
   } catch {
     return defaultHref;
@@ -83,7 +89,10 @@ function syncLandingHeader() {
 
     const logoutBtn = document.getElementById('landing-logout-btn');
     if (logoutBtn) {
-      logoutBtn.addEventListener('click', () => logout());
+      logoutBtn.addEventListener('click', async () => {
+        const ok = await confirmDialog('Bạn có chắc muốn đăng xuất khỏi StemQuest?', { confirmText: 'Đăng xuất' });
+        if (ok) logout();
+      });
     }
 
     // Cập nhật nút CTA chính ở khu vực Hero theo vai trò đang đăng nhập
@@ -114,13 +123,238 @@ function initHeroHalftoneCanvas(canvas) {
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
 
-  let pointer = { x: -999, y: -999, active: false };
+  const warpBtn = document.getElementById('hero-warp-btn');
+  const heroVisual = canvas.closest('.st-hero-visual');
+  const reducedMotionQuery = window.matchMedia
+    ? window.matchMedia('(prefers-reduced-motion: reduce)')
+    : null;
 
-  function draw() {
+  const STAR_COUNT = 144;
+  const INCURSION_START = 1.4;
+  const SHATTER_AT = 2.9;
+  const SHATTER_DURATION = 1.45;
+  const REASSEMBLE_DURATION = 1.1;
+
+  const stars = Array.from({ length: STAR_COUNT }, () => ({
+    x: (Math.random() - 0.5) * 2,
+    y: (Math.random() - 0.5) * 2,
+    z: Math.random() * 0.95 + 0.05,
+    prevZ: 1,
+    colorIdx: Math.floor(Math.random() * 5)
+  }));
+
+  const rifts = Array.from({ length: 8 }, (_, idx) => {
+    const baseAngle = (idx / 8) * Math.PI * 2 + (Math.random() - 0.5) * 0.35;
+    const segs = [];
+    for (let s = 1; s <= 5; s += 1) {
+      segs.push({
+        distFrac: s / 5,
+        angleOffset: (Math.random() - 0.5) * 0.24
+      });
+    }
+    return {
+      angle: baseAngle,
+      color: idx % 2 === 0 ? '#FF2A6D' : '#00F0FF',
+      segs
+    };
+  });
+
+  let pointer = { x: -999, y: -999, active: false };
+  let isWarping = false;
+  let warpSpeed = 1.0;
+  let mode = 'normal'; // 'normal' | 'shattered' | 'reassembling'
+  let holdDuration = 0;
+  let incursion = 0;
+  let modeTimer = 0;
+  let flashAlpha = 0;
+  let shockwaveRadius = 0;
+  let incursionPulse = 0;
+  let pixelShards = [];
+  let glassShards = [];
+  let latestPixels = [];
+  let latestCanvasSize = { w: 640, h: 420 };
+  let rafId = 0;
+  let lastTime = 0;
+  let isOnScreen = true;
+  let lastLabel = '';
+
+  const glyphs = [
+    {
+      code: 'S',
+      colorIdx: 0,
+      rows: [
+        '.#######.',
+        '#########',
+        '##.....##',
+        '##.......',
+        '##.......',
+        '.#######.',
+        '.#######.',
+        '.......##',
+        '.......##',
+        '.......##',
+        '##.....##',
+        '#########',
+        '.#######.'
+      ]
+    },
+    {
+      code: 'T',
+      colorIdx: 1,
+      rows: [
+        '#########',
+        '#########',
+        '...###...',
+        '...###...',
+        '...###...',
+        '...###...',
+        '...###...',
+        '...###...',
+        '...###...',
+        '...###...',
+        '...###...',
+        '...###...',
+        '...###...'
+      ]
+    },
+    {
+      code: 'E',
+      colorIdx: 2,
+      rows: [
+        '#########',
+        '#########',
+        '##.......',
+        '##.......',
+        '##.......',
+        '#######..',
+        '#######..',
+        '##.......',
+        '##.......',
+        '##.......',
+        '##.......',
+        '#########',
+        '#########'
+      ]
+    },
+    {
+      code: 'M',
+      colorIdx: 3,
+      rows: [
+        '##.......##',
+        '###.....###',
+        '####...####',
+        '##.##.##.##',
+        '##..###..##',
+        '##...#...##',
+        '##.......##',
+        '##.......##',
+        '##.......##',
+        '##.......##',
+        '##.......##',
+        '##.......##',
+        '##.......##'
+      ]
+    }
+  ];
+
+  function updateWarpLabel() {
+    if (!warpBtn) return;
+    let text = `Giữ để tăng tốc · x${warpSpeed.toFixed(1)}`;
+    const isIncursionState = mode === 'normal' && incursion > 0.04;
+    const isShatteredState = mode === 'shattered' || mode === 'reassembling';
+
+    if (mode === 'shattered') {
+      text = '✦ REALITY SHATTERED!';
+    } else if (mode === 'reassembling') {
+      text = '↺ Đang tái cấu trúc…';
+    } else if (isIncursionState) {
+      const remain = Math.max(0.1, SHATTER_AT - holdDuration);
+      text = `⚠ INCURSION · Vỡ sau ${remain.toFixed(1)}s`;
+    }
+
+    if (text !== lastLabel) {
+      warpBtn.textContent = text;
+      lastLabel = text;
+    }
+
+    warpBtn.classList.toggle('is-warping', mode === 'normal' && !isIncursionState && (isWarping || warpSpeed > 2.0));
+    warpBtn.classList.toggle('is-incursion', isIncursionState);
+    warpBtn.classList.toggle('is-shattered', isShatteredState);
+    warpBtn.setAttribute('aria-pressed', String(isWarping || isShatteredState));
+
+    if (heroVisual) {
+      heroVisual.classList.toggle('is-incursion', isIncursionState);
+      heroVisual.classList.toggle('is-shattered', isShatteredState);
+    }
+  }
+
+  function resetStar(star) {
+    star.x = (Math.random() - 0.5) * 2;
+    star.y = (Math.random() - 0.5) * 2;
+    star.z = 1;
+    star.prevZ = 1;
+    star.colorIdx = Math.floor(Math.random() * 5);
+  }
+
+  function triggerShatter() {
+    mode = 'shattered';
+    modeTimer = 0;
+    flashAlpha = 0.92;
+    shockwaveRadius = 12;
+    incursion = 1;
+    isWarping = false;
+
+    const cx0 = latestCanvasSize.w / 2;
+    const cy0 = latestCanvasSize.h / 2;
+
+    pixelShards = latestPixels.map((px) => {
+      const dx = px.x - cx0;
+      const dy = px.y - cy0;
+      const angle = Math.atan2(dy, dx) + (Math.random() - 0.5) * 0.7;
+      const power = 140 + Math.random() * 340;
+      return {
+        homeX: px.x,
+        homeY: px.y,
+        x: px.x,
+        y: px.y,
+        vx: Math.cos(angle) * power,
+        vy: Math.sin(angle) * power - (40 + Math.random() * 90),
+        size: px.size,
+        rot: 0,
+        vrot: (Math.random() - 0.5) * 14,
+        color: px.color
+      };
+    });
+
+    glassShards = Array.from({ length: 22 }, (_, i) => {
+      const angle = (i / 22) * Math.PI * 2 + (Math.random() - 0.5) * 0.4;
+      const speed = 150 + Math.random() * 280;
+      const r = 10 + Math.random() * 18;
+      return {
+        x: cx0 + (Math.random() - 0.5) * 90,
+        y: cy0 + (Math.random() - 0.5) * 60,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed - 30,
+        rot: Math.random() * Math.PI * 2,
+        vrot: (Math.random() - 0.5) * 8,
+        alpha: 0.85,
+        color: i % 2 === 0 ? '#00F0FF' : '#FF2A6D',
+        pts: [
+          [0, -r],
+          [r * 0.85, r * 0.3],
+          [-r * 0.65, r * 0.75]
+        ]
+      };
+    });
+  }
+
+  function drawFrame(stepStars, dt) {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const rect = canvas.getBoundingClientRect();
-    const cssWidth = Math.max(320, Math.round(rect.width || 640));
-    const cssHeight = Math.round(cssWidth * (420 / 640));
+    const cssWidth = Math.max(260, Math.round(rect.width || 640));
+    const isCompact = cssWidth < 380;
+    const cssHeight = Math.round(rect.height || cssWidth * (isCompact ? 480 / 640 : 420 / 640));
+    latestCanvasSize = { w: cssWidth, h: cssHeight };
 
     if (canvas.width !== Math.round(cssWidth * dpr) || canvas.height !== Math.round(cssHeight * dpr)) {
       canvas.width = Math.round(cssWidth * dpr);
@@ -128,10 +362,11 @@ function initHeroHalftoneCanvas(canvas) {
     }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    const bgSurface = readToken('--bg-surface', '#FFFFFF');
-    const borderCol = readToken('--border-color', '#E5E3DC');
-    const textMain = readToken('--text-main', '#18191B');
-    const textMuted = readToken('--text-muted', '#5C6066');
+    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+    const bgSurface = isDark ? '#070B14' : readToken('--bg-surface', '#FFFFFF');
+    const borderCol = isDark ? 'rgba(91, 140, 255, 0.14)' : readToken('--border-color', '#E2E5EE');
+    const textMain = readToken('--text-main', '#151821');
+    const textMuted = readToken('--text-muted', '#586070');
     const primary = readToken('--primary', '#1D5BFF');
     const stemColors = [
       readToken('--stem-s', '#10B981'),
@@ -140,9 +375,22 @@ function initHeroHalftoneCanvas(canvas) {
       readToken('--stem-m', '#8B5CF6')
     ];
 
-    // Nền bản vẽ kỹ thuật
+    // Nền không gian / bản vẽ sáng mịn
     ctx.fillStyle = bgSurface;
     ctx.fillRect(0, 0, cssWidth, cssHeight);
+
+    // Rung khung nhẹ khi Incursion hoặc rung chấn lúc mới Shatter
+    let shakeAmp = 0;
+    if (mode === 'normal' && incursion > 0.02) {
+      shakeAmp = incursion * 8;
+    } else if (mode === 'shattered' && modeTimer < 0.35) {
+      shakeAmp = (1 - modeTimer / 0.35) * 12;
+    }
+
+    ctx.save();
+    if (shakeAmp > 0.1) {
+      ctx.translate((Math.random() - 0.5) * 2 * shakeAmp, (Math.random() - 0.5) * 2 * shakeAmp);
+    }
 
     // Lưới tọa độ mảnh
     ctx.strokeStyle = borderCol;
@@ -159,108 +407,505 @@ function initHeroHalftoneCanvas(canvas) {
     }
     ctx.stroke();
 
-    // Đường chân trời & nhãn tọa độ kỹ thuật
-    const baseLineY = cssHeight - 34;
+    const centerXCanvas = cssWidth / 2;
+    const centerYCanvas = cssHeight / 2;
+
+    // Quầng sáng va chạm hai cực trên nền khi Incursion
+    if (mode === 'normal' && incursion > 0.02) {
+      ctx.save();
+      const gradL = ctx.createRadialGradient(
+        centerXCanvas - 90,
+        centerYCanvas,
+        10,
+        centerXCanvas - 90,
+        centerYCanvas,
+        cssWidth * 0.42
+      );
+      gradL.addColorStop(0, `rgba(255, 42, 109, ${(isDark ? 0.32 : 0.18) * incursion})`);
+      gradL.addColorStop(1, 'rgba(255, 42, 109, 0)');
+      ctx.fillStyle = gradL;
+      ctx.fillRect(0, 0, cssWidth, cssHeight);
+
+      const gradR = ctx.createRadialGradient(
+        centerXCanvas + 90,
+        centerYCanvas,
+        10,
+        centerXCanvas + 90,
+        centerYCanvas,
+        cssWidth * 0.42
+      );
+      gradR.addColorStop(0, `rgba(0, 240, 255, ${(isDark ? 0.3 : 0.18) * incursion})`);
+      gradR.addColorStop(1, 'rgba(0, 240, 255, 0)');
+      ctx.fillStyle = gradR;
+      ctx.fillRect(0, 0, cssWidth, cssHeight);
+      ctx.restore();
+    }
+
+    // Trường sao Starfield Warp tỏa từ tâm
+    const fov = Math.min(cssWidth, cssHeight) * 0.62;
+    const speedNorm = Math.max(0, Math.min(1, (warpSpeed - 1) / 11));
+
+    for (let i = 0; i < stars.length; i += 1) {
+      const st = stars[i];
+      st.prevZ = st.z;
+      if (stepStars) {
+        st.z -= 0.0028 * warpSpeed * stepStars;
+        if (st.z <= 0.03) {
+          resetStar(st);
+          continue;
+        }
+      }
+      const sx = centerXCanvas + (st.x / st.z) * fov;
+      const sy = centerYCanvas + (st.y / st.z) * fov;
+      if (sx < -20 || sx > cssWidth + 20 || sy < -20 || sy > cssHeight + 20) {
+        if (stepStars) resetStar(st);
+        continue;
+      }
+
+      const depthAlpha = Math.max(0.18, Math.min(0.92, 1 - st.z));
+      let starColor = st.colorIdx < 4 ? stemColors[st.colorIdx] : primary;
+      if (mode === 'normal' && incursion > 0.35) {
+        starColor = i % 2 === 0 ? '#FF2A6D' : '#00F0FF';
+      }
+
+      if (warpSpeed > 1.6) {
+        const tailZ = Math.min(1, st.prevZ + 0.014 * warpSpeed);
+        const px = centerXCanvas + (st.x / tailZ) * fov;
+        const py = centerYCanvas + (st.y / tailZ) * fov;
+        ctx.save();
+        ctx.globalAlpha = isDark ? depthAlpha * 0.9 : depthAlpha * 0.55;
+        ctx.strokeStyle = starColor;
+        ctx.lineWidth = Math.max(1, (1 - st.z) * (1.5 + speedNorm * 1.6));
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(px, py);
+        ctx.lineTo(sx, sy);
+        ctx.stroke();
+        ctx.restore();
+      } else {
+        const radius = Math.max(0.8, (1 - st.z) * 2.1);
+        ctx.save();
+        ctx.globalAlpha = isDark ? depthAlpha * 0.85 : depthAlpha * 0.42;
+        ctx.fillStyle = starColor;
+        ctx.beginPath();
+        ctx.arc(sx, sy, radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    // Vết nứt không-thời gian & 2 vòng sóng xung kích khi Incursion
+    if (mode === 'normal' && incursion > 0.05) {
+      const maxLen = Math.hypot(centerXCanvas, centerYCanvas) * (0.45 + incursion * 0.55);
+      ctx.save();
+      rifts.forEach((rift) => {
+        ctx.beginPath();
+        ctx.moveTo(centerXCanvas, centerYCanvas);
+        rift.segs.forEach((seg) => {
+          const r = maxLen * seg.distFrac;
+          const a = rift.angle + seg.angleOffset * (0.6 + incursion * 0.6);
+          ctx.lineTo(centerXCanvas + Math.cos(a) * r, centerYCanvas + Math.sin(a) * r);
+        });
+        ctx.strokeStyle = rift.color;
+        ctx.globalAlpha = Math.min(0.85, incursion * 0.85);
+        ctx.lineWidth = 1.2 + incursion * 1.4;
+        ctx.shadowColor = rift.color;
+        ctx.shadowBlur = 10 * incursion;
+        ctx.stroke();
+      });
+
+      // 2 vòng sóng xung kích giãn nở liên tục
+      for (let w = 0; w < 2; w += 1) {
+        const phase = (incursionPulse + w * 0.5) % 1;
+        const rad = 24 + phase * (cssWidth * 0.48);
+        ctx.beginPath();
+        ctx.arc(centerXCanvas, centerYCanvas, rad, 0, Math.PI * 2);
+        ctx.strokeStyle = w === 0 ? '#FF2A6D' : '#00F0FF';
+        ctx.globalAlpha = (1 - phase) * 0.65 * incursion;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // Đường chân trời kỹ thuật (dành thêm khoảng trống cho nút Warp trên màn hình nhỏ)
+    const baseLineY = cssHeight - (isCompact ? 44 : 34);
     ctx.strokeStyle = borderCol;
     ctx.beginPath();
     ctx.moveTo(18, baseLineY + 0.5);
     ctx.lineTo(cssWidth - 18, baseLineY + 0.5);
     ctx.stroke();
 
-    // Hàm địa hình 2 đỉnh núi tri thức STEM (Gaussian kép + gợn sóng nhẹ)
-    const ridgeHeightAt = (u, layerIndex) => {
-      const p1 = Math.exp(-Math.pow((u - 0.34) / 0.17, 2)) * 0.62;
-      const p2 = Math.exp(-Math.pow((u - 0.67) / 0.19, 2)) * 0.76;
-      const p3 = Math.exp(-Math.pow((u - 0.5) / 0.12, 2)) * 0.28;
-      const wave = Math.sin(u * Math.PI * 5 + layerIndex * 0.9) * 0.03;
-      const scale = 1 - layerIndex * 0.14;
-      return Math.max(0.05, (Math.max(p1, p2) + p3 * 0.45 + wave) * scale);
-    };
+    const letterGapCols = 2;
+    const totalRows = glyphs[0].rows.length;
+    const totalCols = glyphs.reduce((sum, g, i) => sum + g.rows[0].length + (i > 0 ? letterGapCols : 0), 0);
 
-    // Ma trận điểm ảnh Halftone
-    const cell = Math.max(9, Math.round(cssWidth / 54));
-    const padX = 22;
-    const usableH = baseLineY - 42;
+    const padX = isCompact ? 14 : 24;
+    const usableW = Math.max(210, cssWidth - padX * 2);
+    const usableH = Math.max(96, baseLineY - (isCompact ? 58 : 78));
+    const cell = Math.max(5, Math.min(Math.floor(usableW / totalCols), Math.floor(usableH / totalRows)));
 
-    for (let x = padX; x <= cssWidth - padX; x += cell) {
-      const u = (x - padX) / Math.max(1, cssWidth - padX * 2);
-      const hMain = ridgeHeightAt(u, 0);
-      const hMid = ridgeHeightAt(u, 1);
-      const hFront = ridgeHeightAt(u, 2);
+    const matrixW = totalCols * cell;
+    const matrixH = totalRows * cell;
+    const startX = Math.round((cssWidth - matrixW) / 2);
+    const startY = Math.round(baseLineY - matrixH - Math.max(12, Math.round((usableH - matrixH) * 0.28)));
 
-      const topYMain = baseLineY - hMain * usableH;
-      const topYMid = baseLineY - hMid * usableH;
-      const topYFront = baseLineY - hFront * usableH;
+    if (mode === 'normal') {
+      let colOffset = 0;
+      const markers = [];
+      const pixelsThisFrame = [];
+      const splitOffset = incursion > 0.04 ? 3 + incursion * 8 : 0;
 
-      for (let y = baseLineY - cell * 0.5; y >= topYMain; y -= cell) {
-        // Khoảng cách từ điểm hiện tại tới đỉnh núi để tính kích thước hạt halftone
-        const depthRatio = Math.min(1, Math.max(0.15, (y - topYMain) / Math.max(1, baseLineY - topYMain)));
-        let dotSize = Math.max(2, Math.round(cell * (0.28 + depthRatio * 0.44)));
+      // Tính trước độ rung glitch lát cắt cho từng hàng khi Incursion
+      const rowGlitch = Array.from({ length: totalRows }, () =>
+        incursion > 0.15 && Math.random() < 0.25 * incursion
+          ? (Math.random() - 0.5) * 2 * (6 + incursion * 14)
+          : 0
+      );
 
-        // Hiệu ứng tương tác nhẹ khi di chuột qua ma trận
-        if (pointer.active) {
-          const dist = Math.hypot(x - pointer.x, y - pointer.y);
-          if (dist < 84) {
-            const boost = (1 - dist / 84) * 2.4;
-            dotSize = Math.min(cell - 1, Math.round(dotSize + boost));
+      glyphs.forEach((glyph) => {
+        const glyphColor = stemColors[glyph.colorIdx];
+        const glyphCols = glyph.rows[0].length;
+        const centerX = Math.round(startX + (colOffset + glyphCols / 2) * cell);
+        markers.push({
+          code: glyph.code,
+          color: glyphColor,
+          x: centerX,
+          topY: startY
+        });
+
+        for (let r = 0; r < totalRows; r += 1) {
+          const line = glyph.rows[r];
+          const depthRatio = r / Math.max(1, totalRows - 1);
+          const gx = rowGlitch[r];
+
+          for (let c = 0; c < glyphCols; c += 1) {
+            if (line[c] !== '#') continue;
+
+            const cx = startX + (colOffset + c + 0.5) * cell;
+            const cy = startY + (r + 0.5) * cell;
+
+            let dotSize = Math.max(3, Math.round(cell * (0.64 + depthRatio * 0.22)));
+            if (pointer.active) {
+              const dist = Math.hypot(cx - pointer.x, cy - pointer.y);
+              if (dist < 84) {
+                const boost = (1 - dist / 84) * 2.6;
+                dotSize = Math.min(cell - 1, Math.round(dotSize + boost));
+              }
+            }
+
+            let color = textMuted;
+            let shadowColor = 'transparent';
+            if (r < 3) {
+              color = glyphColor;
+              shadowColor = glyphColor;
+            } else if (r < 6) {
+              color = primary;
+              shadowColor = primary;
+            } else if (r < 10) {
+              color = textMain;
+              shadowColor = isDark ? primary : 'transparent';
+            }
+
+            pixelsThisFrame.push({ x: cx, y: cy, size: dotSize, color, shadowColor, gx });
           }
         }
 
-        // Phân tầng 4 sắc độ: Đỉnh S-T-E-M / sườn Xanh Royal / thân Đen than / chân núi Muted
-        if (y < topYMain + cell * 1.4) {
-          const bandIdx = Math.min(3, Math.floor(u * 4));
-          ctx.fillStyle = stemColors[bandIdx];
-        } else if (y < topYMid) {
-          ctx.fillStyle = primary;
-        } else if (y < topYFront) {
-          ctx.fillStyle = textMain;
-        } else {
-          ctx.fillStyle = textMuted;
+        colOffset += glyphCols + letterGapCols;
+      });
+      latestPixels = pixelsThisFrame;
+
+      // Chromatic Aberration (RGB Split) khi Incursion
+      if (splitOffset > 0) {
+        ctx.save();
+        ctx.globalAlpha = Math.min(0.65, 0.22 + incursion * 0.45);
+        ctx.fillStyle = '#FF2A6D';
+        for (let i = 0; i < pixelsThisFrame.length; i += 1) {
+          const p = pixelsThisFrame[i];
+          const half = p.size / 2;
+          ctx.fillRect(Math.round(p.x + p.gx - splitOffset - half), Math.round(p.y - half), p.size, p.size);
+        }
+        ctx.fillStyle = '#00F0FF';
+        for (let i = 0; i < pixelsThisFrame.length; i += 1) {
+          const p = pixelsThisFrame[i];
+          const half = p.size / 2;
+          ctx.fillRect(Math.round(p.x + p.gx + splitOffset - half), Math.round(p.y - half), p.size, p.size);
+        }
+        ctx.restore();
+      }
+
+      // Lớp chữ STEM chính kèm quầng sáng
+      ctx.save();
+      ctx.shadowBlur = isDark ? 8 + speedNorm * 14 : 3 + speedNorm * 8;
+      for (let i = 0; i < pixelsThisFrame.length; i += 1) {
+        const p = pixelsThisFrame[i];
+        const half = p.size / 2;
+        ctx.fillStyle = p.color;
+        ctx.shadowColor = p.shadowColor;
+        ctx.fillRect(Math.round(p.x + p.gx - half), Math.round(p.y - half), p.size, p.size);
+      }
+      ctx.restore();
+
+      // 4 cọc tiêu đánh dấu 4 chữ S - T - E - M phía trên khối ma trận
+      ctx.font = '700 11px "JetBrains Mono", Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+
+      markers.forEach((mk) => {
+        const mx = mk.x;
+        const my = Math.max(40, mk.topY - 24);
+
+        ctx.strokeStyle = mk.color;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(mx + 0.5, my + 10);
+        ctx.lineTo(mx + 0.5, mk.topY - 3);
+        ctx.stroke();
+
+        ctx.fillStyle = bgSurface;
+        ctx.fillRect(mx - 11, my - 9, 22, 18);
+        ctx.strokeRect(mx - 11 + 0.5, my - 9 + 0.5, 21, 17);
+
+        ctx.fillStyle = mk.color;
+        ctx.fillText(mk.code, mx, my + 0.5);
+      });
+    } else {
+      // Vẽ mảnh vỡ pixelShards (đang nổ văng hoặc đang hút ghép tái cấu trúc)
+      const stepFactor = Math.max(0.2, stepStars || 1);
+      const pull = 1 - Math.pow(0.86, stepFactor);
+      const rotDecay = Math.pow(0.82, stepFactor);
+
+      for (let i = 0; i < pixelShards.length; i += 1) {
+        const s = pixelShards[i];
+        if (mode === 'shattered' && dt > 0) {
+          s.vy += 170 * dt;
+          s.x += s.vx * dt;
+          s.y += s.vy * dt;
+          s.rot += s.vrot * dt;
+        } else if (mode === 'reassembling' && stepStars) {
+          s.x += (s.homeX - s.x) * pull;
+          s.y += (s.homeY - s.y) * pull;
+          s.rot *= rotDecay;
         }
 
-        const half = dotSize / 2;
-        ctx.fillRect(Math.round(x - half), Math.round(y - half), dotSize, dotSize);
+        ctx.save();
+        ctx.translate(s.x, s.y);
+        ctx.rotate(s.rot);
+        ctx.fillStyle = s.color;
+        if (isDark) {
+          ctx.shadowColor = s.color;
+          ctx.shadowBlur = 8;
+        }
+        const half = s.size / 2;
+        ctx.fillRect(-half, -half, s.size, s.size);
+        ctx.restore();
+      }
+
+      // Mảnh đa giác kính không gian bay tỏa & mờ dần
+      if (mode === 'shattered') {
+        for (let i = 0; i < glassShards.length; i += 1) {
+          const g = glassShards[i];
+          if (dt > 0) {
+            g.vy += 120 * dt;
+            g.x += g.vx * dt;
+            g.y += g.vy * dt;
+            g.rot += g.vrot * dt;
+            g.alpha = Math.max(0, g.alpha - dt * 0.65);
+          }
+          if (g.alpha <= 0.02) continue;
+          ctx.save();
+          ctx.translate(g.x, g.y);
+          ctx.rotate(g.rot);
+          ctx.globalAlpha = g.alpha;
+          ctx.fillStyle = g.color;
+          ctx.strokeStyle = '#FFFFFF';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(g.pts[0][0], g.pts[0][1]);
+          ctx.lineTo(g.pts[1][0], g.pts[1][1]);
+          ctx.lineTo(g.pts[2][0], g.pts[2][1]);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Vòng sóng xung kích cực đại #00F0FF
+        if (shockwaveRadius < cssWidth * 0.9) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(centerXCanvas, centerYCanvas, shockwaveRadius, 0, Math.PI * 2);
+          ctx.strokeStyle = '#00F0FF';
+          ctx.globalAlpha = Math.max(0, 1 - shockwaveRadius / (cssWidth * 0.9));
+          ctx.lineWidth = 3.5;
+          ctx.shadowColor = '#00F0FF';
+          ctx.shadowBlur = 16;
+          ctx.stroke();
+          ctx.restore();
+        }
       }
     }
 
-    // 4 cọc tiêu đánh dấu 4 đỉnh phân môn S - T - E - M trên đồ họa
-    const markers = [
-      { code: 'S', u: 0.2, color: stemColors[0] },
-      { code: 'T', u: 0.36, color: stemColors[1] },
-      { code: 'E', u: 0.65, color: stemColors[2] },
-      { code: 'M', u: 0.82, color: stemColors[3] }
-    ];
+    ctx.restore(); // kết thúc micro camera shake
 
-    ctx.font = '700 11px "JetBrains Mono", Consolas, monospace';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
+    // Lóe chớp trắng lúc vỡ
+    if (flashAlpha > 0.01) {
+      ctx.save();
+      ctx.fillStyle = '#FFFFFF';
+      ctx.globalAlpha = flashAlpha;
+      ctx.fillRect(0, 0, cssWidth, cssHeight);
+      ctx.restore();
+    }
 
-    markers.forEach((mk) => {
-      const mx = Math.round(padX + mk.u * (cssWidth - padX * 2));
-      const my = Math.round(baseLineY - ridgeHeightAt(mk.u, 0) * usableH - 18);
+    // Chú thích góc kỹ thuật (đều nằm bên trái để không bị nút #hero-warp-btn góc dưới-phải che)
+    let hudTop = `STEM · STARFIELD WARP // x${warpSpeed.toFixed(1)}`;
+    let hudBottom = isWarping ? 'WARP DRIVE ACTIVE' : 'CRUISE · S-T-E-M';
+    let hudColor = textMuted;
 
-      ctx.strokeStyle = mk.color;
-      ctx.lineWidth = 1.2;
-      ctx.beginPath();
-      ctx.moveTo(mx + 0.5, my + 10);
-      ctx.lineTo(mx + 0.5, my + 22);
-      ctx.stroke();
+    if (mode === 'shattered') {
+      hudTop = '✦ REALITY SHATTERED // BREACH';
+      hudBottom = 'MATRIX FRAGMENTED';
+      hudColor = '#00F0FF';
+    } else if (mode === 'reassembling') {
+      hudTop = '↺ REASSEMBLING MATRIX…';
+      hudBottom = 'RESTORING S-T-E-M';
+      hudColor = primary;
+    } else if (incursion > 0.04) {
+      hudTop = '⚠ MULTIVERSE INCURSION';
+      hudBottom = 'OVERLOAD CRITICAL';
+      hudColor = '#FF2A6D';
+    }
 
-      ctx.fillStyle = bgSurface;
-      ctx.fillRect(mx - 11, my - 9, 22, 18);
-      ctx.strokeRect(mx - 11 + 0.5, my - 9 + 0.5, 21, 17);
-
-      ctx.fillStyle = mk.color;
-      ctx.fillText(mk.code, mx, my + 0.5);
-    });
-
-    // Chú thích góc kỹ thuật
-    ctx.fillStyle = textMuted;
-    ctx.font = '600 10px "JetBrains Mono", Consolas, monospace';
+    ctx.fillStyle = hudColor;
+    ctx.font = `600 ${isCompact ? 8.5 : 10}px "JetBrains Mono", Consolas, monospace`;
     ctx.textAlign = 'left';
-    ctx.fillText('STEM · HALFTONE MATRIX // S-T-E-M', 20, 18);
-    ctx.textAlign = 'right';
-    ctx.fillText('GRID 1PX · 1440', cssWidth - 20, cssHeight - 14);
+    ctx.fillText(hudTop, isCompact ? 12 : 20, 18);
+    ctx.fillText(hudBottom, isCompact ? 12 : 20, cssHeight - 14);
+  }
+
+  function tick(now) {
+    const prefersReduced = Boolean(reducedMotionQuery && reducedMotionQuery.matches);
+    const dt = lastTime ? Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000)) : 1 / 60;
+    const step = dt * 60;
+    lastTime = now;
+
+    if (mode === 'normal') {
+      if (isWarping) {
+        holdDuration += dt;
+        if (holdDuration >= SHATTER_AT) {
+          triggerShatter();
+        }
+      } else {
+        holdDuration = Math.max(0, holdDuration - dt * 2.2);
+      }
+
+      if (mode === 'normal') {
+        const targetIncursion =
+          holdDuration > INCURSION_START
+            ? Math.min(1, (holdDuration - INCURSION_START) / (SHATTER_AT - INCURSION_START))
+            : 0;
+        incursion += (targetIncursion - incursion) * (1 - Math.pow(0.85, step));
+        if (incursion < 0.01 && targetIncursion === 0) incursion = 0;
+
+        if (incursion > 0.02) {
+          incursionPulse = (incursionPulse + dt * (1.2 + incursion * 1.4)) % 1;
+        }
+
+        const targetSpeed = !isWarping
+          ? 1.0
+          : holdDuration > INCURSION_START
+            ? 24.0
+            : 12.0;
+        warpSpeed += (targetSpeed - warpSpeed) * (1 - Math.pow(0.92, step));
+        if (!isWarping && Math.abs(warpSpeed - 1.0) < 0.03) {
+          warpSpeed = 1.0;
+        }
+      }
+    } else if (mode === 'shattered') {
+      modeTimer += dt;
+      flashAlpha = Math.max(0, flashAlpha - dt * 2.6);
+      shockwaveRadius += dt * 780;
+      warpSpeed += (2.5 - warpSpeed) * (1 - Math.pow(0.92, step));
+      if (modeTimer >= SHATTER_DURATION) {
+        mode = 'reassembling';
+        modeTimer = 0;
+      }
+    } else if (mode === 'reassembling') {
+      modeTimer += dt;
+      warpSpeed += (1.0 - warpSpeed) * (1 - Math.pow(0.9, step));
+      if (modeTimer >= REASSEMBLE_DURATION) {
+        mode = 'normal';
+        modeTimer = 0;
+        holdDuration = 0;
+        incursion = 0;
+        warpSpeed = 1.0;
+        flashAlpha = 0;
+        pixelShards = [];
+        glassShards = [];
+      }
+    }
+
+    updateWarpLabel();
+    drawFrame(prefersReduced ? 0 : step, prefersReduced ? 0 : dt);
+
+    if (!prefersReduced && !document.hidden && isOnScreen) {
+      rafId = window.requestAnimationFrame(tick);
+    } else {
+      rafId = 0;
+    }
+  }
+
+  function startLoop() {
+    if (rafId) return;
+    const prefersReduced = Boolean(reducedMotionQuery && reducedMotionQuery.matches);
+    if (prefersReduced) {
+      warpSpeed = 1.0;
+      mode = 'normal';
+      holdDuration = 0;
+      incursion = 0;
+      updateWarpLabel();
+      drawFrame(0, 0);
+      return;
+    }
+    lastTime = 0;
+    rafId = window.requestAnimationFrame(tick);
+  }
+
+  function setWarp(active) {
+    if (mode !== 'normal' && active) return;
+    isWarping = active;
+    if (reducedMotionQuery && reducedMotionQuery.matches) {
+      warpSpeed = active ? 12.0 : 1.0;
+      updateWarpLabel();
+      drawFrame(0, 0);
+      return;
+    }
+    startLoop();
+  }
+
+  if (warpBtn) {
+    warpBtn.addEventListener('pointerdown', (event) => {
+      if (event.button !== 0) return; // chỉ nhận chuột trái và ngón tay
+      event.preventDefault();
+      setWarp(true);
+    });
+    warpBtn.addEventListener('contextmenu', (event) => event.preventDefault()); // giữ lâu trên điện thoại không bật menu
+    const releaseWarp = () => setWarp(false);
+    warpBtn.addEventListener('pointerup', releaseWarp);
+    warpBtn.addEventListener('pointerleave', releaseWarp);
+    warpBtn.addEventListener('pointercancel', releaseWarp);
+    warpBtn.addEventListener('blur', releaseWarp);
+    warpBtn.addEventListener('keydown', (event) => {
+      if (event.key === ' ' || event.key === 'Enter') {
+        event.preventDefault();
+        if (!event.repeat) setWarp(true);
+      }
+    });
+    warpBtn.addEventListener('keyup', (event) => {
+      if (event.key === ' ' || event.key === 'Enter') {
+        setWarp(false);
+      }
+    });
   }
 
   canvas.addEventListener('mousemove', (event) => {
@@ -270,18 +915,38 @@ function initHeroHalftoneCanvas(canvas) {
       y: event.clientY - rect.top,
       active: true
     };
-    window.requestAnimationFrame(draw);
+    if (!rafId) drawFrame(0, 0);
   });
 
   canvas.addEventListener('mouseleave', () => {
     pointer.active = false;
-    window.requestAnimationFrame(draw);
+    if (!rafId) drawFrame(0, 0);
   });
 
-  window.addEventListener('resize', () => window.requestAnimationFrame(draw));
-  document.addEventListener('themechange', () => window.requestAnimationFrame(draw));
+  window.addEventListener('resize', () => {
+    if (!rafId) drawFrame(0, 0);
+  });
+  document.addEventListener('themechange', () => {
+    if (!rafId) drawFrame(0, 0);
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && rafId) {
+      window.cancelAnimationFrame(rafId);
+      rafId = 0;
+    } else if (!document.hidden) {
+      startLoop();
+    }
+  });
 
-  draw();
+  // Cuộn qua Hero thì nghỉ vẽ cho đỡ tốn pin, quay lại thì chạy tiếp
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(([entry]) => {
+      isOnScreen = entry.isIntersecting;
+      if (isOnScreen) startLoop();
+    }).observe(canvas);
+  }
+
+  startLoop();
 }
 
 /* =====================================================================

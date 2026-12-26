@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 760" width="1200" height="760">
+  <rect width="1200" height="760" fill="#F9F8F4"/>
+  <rect x="0" y="0" width="248" height="760" fill="#FFFFFF" stroke="#E5E3DC"/>
+  <rect x="12" y="168" width="224" height="36" rx="2" fill="#EEF3FF" stroke="#1D5BFF"/>
+  <text x="24" y="191" fill="#1D5BFF" font-family="sans-serif" font-size="13" font-weight="600">Quản lý thử thách (4)</text>
+  <rect x="248" y="0" width="952" height="60" fill="#FFFFFF" stroke="#E5E3DC"/>
+
+  <text x="284" y="102" fill="#1D5BFF" font-family="monospace" font-size="11">WIREFRAME 06 · SV2 · CHALLENGE MANAGE &amp; SOFT DISABLE</text>
+  <text x="284" y="134" fill="#18191B" font-family="sans-serif" font-size="24" font-weight="700">Quản lý thử thách STEM</text>
+  <rect x="974" y="106" width="190" height="38" rx="2" fill="#1D5BFF"/>
+  <text x="1069" y="130" fill="#FFFFFF" font-family="sans-serif" font-size="12" font-weight="600" text-anchor="middle">+ Tạo thử thách mới</text>
+
+  <!-- Filter Toolbar -->
+  <rect x="284" y="160" width="880" height="54" rx="4" fill="#FFFFFF" stroke="#E5E3DC"/>
+  <rect x="304" y="172" width="260" height="30" rx="2" fill="#FFFFFF" stroke="#C9C5B9"/>
+  <rect x="576" y="172" width="160" height="30" rx="2" fill="#FFFFFF" stroke="#C9C5B9"/>
+  <rect x="748" y="172" width="160" height="30" rx="2" fill="#FFFFFF" stroke="#C9C5B9"/>
+
+  <!-- Table Card -->
+  <rect x="284" y="228" width="880" height="196" rx="4" fill="#FFFFFF" stroke="#E5E3DC"/>
+  <text x="304" y="258" fill="#18191B" font-family="sans-serif" font-size="14" font-weight="700">Danh sách thử thách (Mã · Tên + 2 câu hỏi · Môn · Thời gian · Điểm · Trạng thái · Sửa/Vô hiệu hóa)</text>
+  <rect x="304" y="276" width="840" height="32" rx="2" fill="#F9F8F4"/>
+  <rect x="304" y="314" width="840" height="38" rx="2" fill="#FFFFFF" stroke="#E5E3DC"/>
+  <rect x="304" y="360" width="840" height="38" rx="2" fill="#FFFFFF" stroke="#E5E3DC"/>
+
+  <!-- 4-Step + Quiz Form Card -->
+  <rect x="284" y="440" width="880" height="292" rx="4" fill="#FFFFFF" stroke="#E5E3DC"/>
+  <text x="304" y="470" fill="#18191B" font-family="sans-serif" font-size="14" font-weight="700">Biểu mẫu cấu hình thử thách 4 bước &amp; Câu hỏi trắc nghiệm</text>
+  <rect x="304" y="492" width="410" height="72" rx="2" fill="#F9F8F4" stroke="#E5E3DC"/>
+  <text x="320" y="514" fill="#1D5BFF" font-family="monospace" font-size="11" font-weight="700">BƯỚC 01 · QUAN SÁT</text>
+  <rect x="734" y="492" width="410" height="72" rx="2" fill="#F9F8F4" stroke="#E5E3DC"/>
+  <text x="750" y="514" fill="#1D5BFF" font-family="monospace" font-size="11" font-weight="700">BƯỚC 02 · GIẢ THUYẾT</text>
+  <rect x="304" y="576" width="410" height="72" rx="2" fill="#F9F8F4" stroke="#E5E3DC"/>
+  <text x="320" y="598" fill="#1D5BFF" font-family="monospace" font-size="11" font-weight="700">BƯỚC 03 · THỰC HIỆN</text>
+  <rect x="734" y="576" width="410" height="72" rx="2" fill="#F9F8F4" stroke="#E5E3DC"/>
+  <text x="750" y="598" fill="#1D5BFF" font-family="monospace" font-size="11" font-weight="700">BƯỚC 04 · KẾT LUẬN</text>
+  <rect x="304" y="662" width="660" height="48" rx="2" fill="#FFFFFF" stroke="#E5E3DC"/>
+  <text x="320" y="690" fill="#5C6066" font-family="sans-serif" font-size="12">Fieldset Câu hỏi trắc nghiệm (4 phương án A–D + Đáp án đúng)</text>
+  <rect x="984" y="668" width="160" height="36" rx="2" fill="#1D5BFF"/>
+  <text x="1064" y="690" fill="#FFFFFF" font-family="sans-serif" font-size="12" font-weight="600" text-anchor="middle">Lưu thử thách</text>
+</svg>

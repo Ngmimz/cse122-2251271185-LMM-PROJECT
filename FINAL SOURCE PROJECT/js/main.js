@@ -417,8 +417,8 @@ function navHref(key) {
   return pageUrl(page) + (hash ? `#${hash}` : '');
 }
 
-function renderSidebar(role, activeNav) {
-  const sections = role === 'guest' ? NAV.guest : [...NAV[role], COMMON_NAV];
+function renderSidebar(role, activeNav, user) {
+  const sections = user ? [...NAV[role], COMMON_NAV] : NAV.guest;
   return sections.map((section) => `
     <div class="sidebar-section">
       <div class="sidebar-title">${escapeHTML(section.section)}</div>
@@ -446,7 +446,7 @@ function renderHeader(user, role, activeNav, isPublic, pageTitle) {
       </nav>`
     : '';
   const right = user
-    ? `<a class="icon-btn" href="${pageUrl('notifications')}" aria-label="Thông báo" id="notify-btn">${ICONS.bell}</a>
+    ? `${role === 'guest' ? '' : `<a class="icon-btn" href="${pageUrl('notifications')}" aria-label="Thông báo" id="notify-btn">${ICONS.bell}</a>`}
        <a class="user-chip" href="${pageUrl('profile')}" title="${escapeHTML(user.fullName)} · ${escapeHTML(ROLE_LABELS[role])}">
          <span class="avatar">${escapeHTML(initials(user.fullName))}</span>
          <span class="user-name">${escapeHTML(user.fullName)}</span>
@@ -522,10 +522,11 @@ async function quickLogin(username) {
   }
 }
 
+const apiModeLabel = () => ({ server: 'JSON Server :3000', local: 'LocalStorage' })[getApiMode()] || 'Chưa xác định';
+
 function renderDemoBar() {
   const bar = document.createElement('div');
   bar.className = `demo-bar${isDemoBarEnabled() ? '' : ' hidden'}`;
-  const mode = getApiMode();
   bar.innerHTML = `
     <div class="demo-bar-panel hidden" id="demo-panel" role="region" aria-label="Bảng điều khiển demo">
       <h3>Đăng nhập nhanh</h3>
@@ -543,7 +544,7 @@ function renderDemoBar() {
       </div>
       <h3>Nguồn dữ liệu</h3>
       <div class="flex-between">
-        <span class="demo-mode">${mode === 'server' ? 'JSON Server :3000' : mode === 'local' ? 'LocalStorage' : 'Chưa xác định'}</span>
+        <span class="demo-mode">${apiModeLabel()}</span>
         <button type="button" class="btn btn-ghost" id="demo-reset">Nạp lại dữ liệu mẫu</button>
       </div>
     </div>
@@ -635,12 +636,15 @@ async function decorateAsync(user, role, main) {
   } catch {
     /* Không chặn trang nếu lỗi cấu hình */
   }
+  // Lúc dựng bảng DEMO chưa dò xong nguồn dữ liệu, giờ đã biết
+  const modeEl = document.querySelector('.demo-mode');
+  if (modeEl) modeEl.textContent = apiModeLabel();
   if (!user) return;
   try {
     const unread = await getAll('notifications', { userId: user.id, isRead: false });
     const btn = document.getElementById('notify-btn');
     if (btn && unread.length) {
-      btn.insertAdjacentHTML('beforeend', '<span class="dot" aria-hidden="true"></span>');
+      if (!btn.querySelector('.dot')) btn.insertAdjacentHTML('beforeend', '<span class="dot" aria-hidden="true"></span>');
       btn.setAttribute('aria-label', `Thông báo (${unread.length} chưa đọc)`);
     }
   } catch {
@@ -676,6 +680,11 @@ export function initApp({ allowedRoles = ROLES, pageTitle = '', activeNav = '', 
     return null;
   }
 
+  // Đăng xuất rồi bấm Quay lại: trình duyệt lấy trang cũ từ bộ nhớ, phải tải lại để kiểm tra quyền
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted && getCurrentUser()?.id !== user?.id) window.location.reload();
+  });
+
   if (pageTitle) document.title = `${pageTitle} · StemQuest`;
   const isPublic = layout === 'public' || !user;
   document.querySelectorAll('[data-nav]').forEach((link) => { link.href = navHref(link.dataset.nav); });
@@ -694,7 +703,7 @@ export function initApp({ allowedRoles = ROLES, pageTitle = '', activeNav = '', 
 
     const sidebar = shellSlot(shell, 'aside', 'app-sidebar');
     sidebar.setAttribute('aria-label', 'Điều hướng chính');
-    sidebar.innerHTML = `<nav>${renderSidebar(isPublic ? 'guest' : role, activeNav)}</nav>`;
+    sidebar.innerHTML = `<nav>${renderSidebar(isPublic ? 'guest' : role, activeNav, isPublic ? null : user)}</nav>`;
 
     const backdrop = document.createElement('div');
     backdrop.className = 'sidebar-backdrop';
@@ -710,5 +719,114 @@ export function initApp({ allowedRoles = ROLES, pageTitle = '', activeNav = '', 
   ensureToastContainer();
   renderDemoBar();
   decorateAsync(user, role, main);
+  initStaggerReveal(main || document.querySelector('main') || document.querySelector('.app-main'));
   return { user, role };
+}
+
+/* ---------- Hiệu ứng xuất hiện từ từ dùng chung (SV1 · SV2 · SV3) ---------- */
+const REVEAL_SELECTORS = [
+  '.page-header',
+  '.hero > .hero-text',
+  '.hero > .hero-figure',
+  '.auth-layout > *',
+  '.tc-auth-shell > *',
+  '.tc-auth-centered > .tc-auth-card',
+  '.tc-kpi-strip > .tc-kpi-item',
+  '.grid-4 > *',
+  '.grid-3 > *',
+  '.grid-2 > *',
+  '.field-grid > *',
+  '.tc-dashboard-grid > *',
+  '.tc-workspace-split > *',
+  '.lb-podium-grid > *',
+  '.dash-wide > *',
+  '.diagram-band > *',
+  '.tc-toolbar',
+  '.app-main > .card',
+  '.app-main > section > .card',
+  '.tc-section-stack > .tc-project-card',
+  '.tc-notify-item'
+].join(', ');
+
+const REVEAL_STEP_MS = 100;
+const REVEAL_DURATION_MS = 580;
+
+function initStaggerReveal(root) {
+  if (!root || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+  const animated = new WeakSet();
+  let revealBatch = [];
+  let flushTimer = null;
+
+  const isEligible = (el) => {
+    if (!el || el.nodeType !== 1 || animated.has(el)) return false;
+    if (el.matches('.hidden, .state-loading, [data-no-reveal], CANVAS, SCRIPT, STYLE, INPUT, SELECT, TEXTAREA')) return false;
+    if (el.closest('.modal-overlay, .modal-box, .toast-container, .demo-bar')) return false;
+    if (el.offsetParent === null && getComputedStyle(el).position !== 'fixed') return false;
+    if (el.parentElement && el.parentElement.closest('[data-sq-revealed]')) return false;
+    return true;
+  };
+
+  const triggerElement = (el, order) => {
+    if (animated.has(el)) return;
+    animated.add(el);
+    el.setAttribute('data-sq-revealed', '1');
+    const delay = Math.min(order, 8) * REVEAL_STEP_MS;
+    el.style.setProperty('--sq-delay', `${delay}ms`);
+    el.classList.add('sq-reveal-in');
+
+    const cleanup = () => {
+      el.classList.remove('sq-reveal-in');
+      el.style.removeProperty('--sq-delay');
+    };
+    el.addEventListener('animationend', cleanup, { once: true });
+    window.setTimeout(cleanup, delay + REVEAL_DURATION_MS + 180);
+  };
+
+  const io = 'IntersectionObserver' in window
+    ? new IntersectionObserver((entries) => {
+        const visible = entries.filter((entry) => entry.isIntersecting).map((entry) => entry.target);
+        visible.forEach((el, idx) => {
+          io.unobserve(el);
+          triggerElement(el, idx);
+        });
+      }, { threshold: 0.05, rootMargin: '0px 0px -20px 0px' })
+    : null;
+
+  const flushBatch = () => {
+    flushTimer = null;
+    const items = revealBatch.filter((el) => !animated.has(el) && isEligible(el));
+    revealBatch = [];
+    let inViewIdx = 0;
+    const vh = window.innerHeight || 900;
+
+    items.forEach((el) => {
+      const rect = el.getBoundingClientRect();
+      if (!io || rect.top < vh * 0.98) {
+        triggerElement(el, inViewIdx);
+        inViewIdx += 1;
+      } else {
+        io.observe(el);
+      }
+    });
+  };
+
+  const scan = () => {
+    const found = [...root.querySelectorAll(REVEAL_SELECTORS)];
+    found.forEach((el) => {
+      if (isEligible(el) && !revealBatch.includes(el)) {
+        revealBatch.push(el);
+      }
+    });
+    if (revealBatch.length && !flushTimer) {
+      flushTimer = window.requestAnimationFrame(flushBatch);
+    }
+  };
+
+  scan();
+
+  // Theo dõi các thẻ render bất đồng bộ trong 3,5 giây đầu rồi ngắt để không ảnh hưởng bộ lọc/tìm kiếm
+  const observer = new MutationObserver(() => scan());
+  observer.observe(root, { childList: true, subtree: true });
+  window.setTimeout(() => observer.disconnect(), 3500);
 }

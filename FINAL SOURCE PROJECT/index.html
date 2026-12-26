@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
   <link rel="icon" type="image/svg+xml" href="./assets/icons/favicon.svg">
-  <script>document.documentElement.setAttribute('data-theme', localStorage.getItem('stemquest_theme') === 'dark' ? 'dark' : 'light');</script>
+  <script>document.documentElement.setAttribute('data-theme', localStorage.getItem('stemquest_theme') === 'dark' ? 'dark' : 'light'); document.documentElement.setAttribute('data-font-size', localStorage.getItem('stemquest_font_size') || 'medium');</script>
   <link rel="stylesheet" href="./css/style.css">
   <link rel="stylesheet" href="./css/pages/student.css">
   <link rel="stylesheet" href="./css/responsive.css">
@@ -48,7 +48,8 @@
         </div>
       </div>
       <div class="st-hero-visual">
-        <canvas id="hero-matrix-canvas" width="640" height="420" role="img" aria-label="Đồ họa núi ma trận điểm ảnh halftone minh họa hành trình chinh phục tri thức STEM"></canvas>
+        <canvas id="hero-matrix-canvas" width="640" height="420" role="img" aria-label="Chữ STEM ghép từ ma trận điểm ảnh halftone"></canvas>
+        <button class="btn st-warp-btn" type="button" id="hero-warp-btn" aria-pressed="false">Giữ để tăng tốc · x1.0</button>
       </div>
     </section>
 

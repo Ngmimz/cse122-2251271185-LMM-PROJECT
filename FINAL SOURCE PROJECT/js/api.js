@@ -137,7 +137,7 @@ export function setApiFlags(partial = {}) {
 }
 
 /* ---------- Ghi nhớ chế độ server / local ----------
-   Kết quả dò được giữ suốt phiên của tab, nhờ vậy Console không báo lỗi kết nối lặp lại.
+   Kết quả dò được giữ suốt phiên của tab, không phải dò lại ở từng trang.
    Riêng trường hợp server đang chạy thì bị tắt (lost): sau 60 giây tự dò lại. */
 function readMode() {
   // Trang đã đưa lên mạng (https) không có JSON Server: dùng thẳng localStorage
@@ -152,8 +152,14 @@ function readMode() {
   return 'unknown';
 }
 
-function writeMode(mode, lost = false) {
-  sessionStorage.setItem(MODE_KEY, JSON.stringify({ mode, lost, at: Date.now() }));
+/** extra: { lost } mất kết nối giữa chừng, { url } địa chỉ JSON Server đã trả lời. */
+function writeMode(mode, extra = {}) {
+  sessionStorage.setItem(MODE_KEY, JSON.stringify({ mode, at: Date.now(), ...extra }));
+}
+
+/** Địa chỉ JSON Server dùng cho tab này. */
+function serverUrl() {
+  return JSON.parse(sessionStorage.getItem(MODE_KEY) || '{}').url || API_CONFIG.baseUrl;
 }
 
 /** Trả về 'server' | 'local' | 'unknown' (chưa gọi API lần nào). */
@@ -313,13 +319,26 @@ function mirrorToLocal(resource, data) {
   }
 }
 
-/* ---------- Tầng JSON Server ---------- */
-async function serverRequest(path, { timeout = API_CONFIG.requestTimeoutMs, ...options } = {}) {
+/* ---------- Tầng JSON Server ----------
+   Chạy với --watch, JSON Server tự khởi động lại khi hai lần ghi đến quá sát nhau: yêu cầu rơi vào lúc đó
+   bị từ chối, có khi bản ghi đã báo lưu xong vẫn mất. Vì vậy các lần ghi xếp hàng, cách nhau một nhịp. */
+const WRITE_GAP_MS = 60;
+let writeQueue = Promise.resolve();
+
+function serverRequest(path, options = {}) {
+  const send = () => sendRequest(path, options);
+  if (!options.method) return send(); // đọc (GET) thì không phải chờ
+  const result = writeQueue.then(send);
+  writeQueue = result.catch(() => {}).then(() => sleep(WRITE_GAP_MS));
+  return result;
+}
+
+async function sendRequest(path, { timeout = API_CONFIG.requestTimeoutMs, ...options }) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeout);
   let response;
   try {
-    response = await fetch(`${API_CONFIG.baseUrl}/${path}`, {
+    response = await fetch(`${serverUrl()}/${path}`, {
       ...options,
       headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
       signal: controller.signal
@@ -345,13 +364,31 @@ function resourcePath(resource, id) {
 /* ---------- Bộ điều phối: server trước, localStorage sau ---------- */
 let probe = null;
 
+/** JSON Server chỉ mở một trong hai địa chỉ của localhost. Firefox trên Windows thử nhầm địa chỉ kia thì chậm 2 giây. */
+const SERVER_URLS = ['localhost', '[::1]', '127.0.0.1'].map((host) => API_CONFIG.baseUrl.replace('localhost', host));
+
 /**
- * Chưa biết server bật hay tắt: chỉ gửi MỘT yêu cầu thăm dò, các lời gọi song song cùng chờ.
- * Phải nhận đúng bản ghi cấu hình của StemQuest; cổng 3000 là ứng dụng khác thì dùng localStorage.
+ * Đọc thử programConfig trong Web Worker (js/api-probe.js) để server tắt thì Console vẫn sạch.
+ * Trình duyệt không chạy được Worker thì đọc thử ngay tại trang.
+ * Trả về địa chỉ server, hoặc null nếu server tắt hay cổng 3000 là ứng dụng khác (không có cấu hình của StemQuest).
  */
+function probeServer() {
+  return new Promise((resolve, reject) => {
+    const worker = new Worker(new URL('./api-probe.js', import.meta.url));
+    const done = (settle, value) => { clearTimeout(limit); worker.terminate(); settle(value); };
+    const limit = setTimeout(() => done(reject), API_CONFIG.timeoutMs * 3); // Worker im lặng thì không để trang chờ mãi
+    worker.onmessage = ({ data }) => done(resolve, data);
+    worker.onerror = (event) => { event.preventDefault(); done(reject); };
+    worker.postMessage({ urls: SERVER_URLS, timeout: API_CONFIG.timeoutMs });
+  })
+    .catch(async () => ({ url: API_CONFIG.baseUrl, config: await sendRequest('programConfig', { timeout: API_CONFIG.timeoutMs }) }))
+    .then((found) => (found?.config?.academicYear ? found.url : null), () => null);
+}
+
+/** Chưa biết server bật hay tắt: chỉ dò MỘT lần, các lời gọi song song cùng chờ. */
 function detectMode() {
-  probe = probe || serverRequest('programConfig', { timeout: API_CONFIG.timeoutMs })
-    .then((config) => writeMode(config?.academicYear ? 'server' : 'local'), () => writeMode('local'))
+  probe = probe || probeServer()
+    .then((url) => writeMode(url ? 'server' : 'local', { url }))
     .finally(() => { probe = null; });
   return probe;
 }
@@ -363,20 +400,34 @@ export async function refreshApiMode() {
   return readMode();
 }
 
+/** Mất kết nối giữa chừng: server có thể chỉ đang khởi động lại, nên dò thêm vài lần trước khi chuyển sang localStorage. */
+let reconnecting = null;
+function serverIsBack() {
+  reconnecting = reconnecting || (async () => {
+    for (const ms of [100, 300, 600]) {
+      await sleep(ms);
+      if (await probeServer()) return true;
+    }
+    return false;
+  })().finally(() => { reconnecting = null; });
+  return reconnecting;
+}
+
+/** serverFn nhận again = true khi phải gửi lại sau một lần mất kết nối. */
 async function run(resource, serverFn, localFn) {
   if (API_CONFIG.delayMs > 0) await sleep(API_CONFIG.delayMs);
   if (API_CONFIG.forceError) {
     throw new ApiError('Lỗi mô phỏng: không thể tải dữ liệu (forceError đang bật).', 500);
   }
   if (readMode() === 'unknown') await detectMode();
-  if (readMode() !== 'local') {
+  for (let again = false; readMode() !== 'local'; again = true) {
     try {
-      const result = await serverFn();
+      const result = await serverFn(again);
       mirrorToLocal(resource, result);
       return result;
     } catch (error) {
       if (!(error instanceof OfflineError)) throw error;
-      writeMode('local', true);
+      if (again || !(await serverIsBack())) writeMode('local', { lost: true });
     }
   }
   return localFn();
@@ -411,7 +462,11 @@ export async function create(resource, payload = {}) {
   const record = { id: id || generateId(resource), ...data };
   return run(
     resource,
-    () => serverRequest(resource, { method: 'POST', body: JSON.stringify(record) }),
+    async (again) => {
+      // Gửi lại: có thể lần trước server đã lưu rồi, chỉ là câu trả lời không về tới nơi
+      const [saved] = again ? await serverRequest(`${resource}?id=${encodeURIComponent(record.id)}`) : [];
+      return saved || serverRequest(resource, { method: 'POST', body: JSON.stringify(record) });
+    },
     () => local.create(resource, record)
   );
 }
@@ -451,8 +506,12 @@ export async function remove(resource, id) {
   }
   return run(
     resource,
-    async () => {
-      await serverRequest(resourcePath(resource, id), { method: 'DELETE' });
+    async (again) => {
+      try {
+        await serverRequest(resourcePath(resource, id), { method: 'DELETE' });
+      } catch (error) {
+        if (!(again && error.status === 404)) throw error; // gửi lại mà báo 404: lần trước đã xóa xong
+      }
       try { local.remove(resource, id); } catch { /* bản chép chưa có bản ghi này */ }
     },
     () => { local.remove(resource, id); }

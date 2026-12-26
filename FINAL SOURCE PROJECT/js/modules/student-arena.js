@@ -13,7 +13,8 @@ import {
   escapeHTML,
   setFieldError,
   renderState,
-  showToast
+  showToast,
+  confirmDialog
 } from '../main.js';
 
 const session = initApp({
@@ -414,9 +415,20 @@ function startChallenge() {
   syncStepUI();
 
   if (els.stepAnswer) els.stepAnswer.focus();
+  runCountdown();
+}
 
+/* Đếm theo giờ thật nên vẫn đúng khi tab bị ẩn hoặc máy ngủ */
+function runCountdown() {
+  stopCountdown();
+  if (arenaState.remainingSec <= 0) {
+    handleTimeout();
+    return;
+  }
+  const deadline = Date.now() + arenaState.remainingSec * 1000;
+  arenaState.isRunning = true;
   arenaState.timerId = setInterval(() => {
-    arenaState.remainingSec -= 1;
+    arenaState.remainingSec = Math.max(0, Math.round((deadline - Date.now()) / 1000));
     if (arenaState.remainingSec <= 0) {
       handleTimeout();
       return;
@@ -510,10 +522,25 @@ function checkQuizAnswer() {
 /* ---------- Gắn sự kiện tương tác ---------- */
 function bindArenaEvents() {
   if (els.selector) {
-    els.selector.addEventListener('change', () => {
-      selectChallengeById(els.selector.value);
+    els.selector.addEventListener('change', async () => {
+      const nextId = els.selector.value;
+      if (arenaState.isRunning && arenaState.selectedChallenge) {
+        els.selector.value = arenaState.selectedChallenge.id;
+        const ok = await confirmDialog('Bạn đang làm dở một thử thách. Đổi thử thách sẽ xóa các câu trả lời hiện tại.', {
+          confirmText: 'Đổi thử thách',
+          danger: true
+        });
+        if (!ok) return;
+        els.selector.value = nextId;
+      }
+      selectChallengeById(nextId);
     });
   }
+
+  // Trình duyệt hỏi lại khi rời trang lúc đang làm bài
+  window.addEventListener('beforeunload', (event) => {
+    if (arenaState.isRunning) event.preventDefault();
+  });
 
   if (els.startBtn) {
     els.startBtn.addEventListener('click', () => startChallenge());
@@ -615,6 +642,11 @@ function bindArenaEvents() {
           error && error.message ? error.message : 'Không thể gửi bài nộp thử thách.',
           'error'
         );
+        // Nộp lỗi thì chạy tiếp đồng hồ để học sinh bấm nộp lại được
+        if (arenaState.selectedChallenge === ch && !arenaState.isFinished) {
+          runCountdown();
+          syncTimerDisplay();
+        }
       } finally {
         if (els.submitBtn) {
           els.submitBtn.disabled = false;

@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Bảng xếp hạng thành tích STEM trực quan bằng biểu đồ Canvas, lọc theo lớp và xuất CSV.">
+  <title>Bảng xếp hạng STEM · StemQuest</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/icons/favicon.svg">
+  <script>document.documentElement.setAttribute('data-theme', localStorage.getItem('stemquest_theme') === 'dark' ? 'dark' : 'light'); document.documentElement.setAttribute('data-font-size', localStorage.getItem('stemquest_font_size') || 'medium');</script>
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/pages/teacher.css">
+  <link rel="stylesheet" href="../css/responsive.css">
+  <script type="module" src="../js/modules/teacher-leaderboard.js"></script>
+</head>
+<body data-page="teacher-leaderboard">
+  <div class="app-shell" id="app">
+    <header id="app-header" class="app-header"></header>
+    <aside id="app-sidebar" class="app-sidebar"></aside>
+    <main class="app-main" id="main-content">
+      <header class="page-header">
+        <div>
+          <h1>Bảng xếp hạng STEM</h1>
+          <p>Xếp hạng học sinh tổng hợp từ điểm dự án, đấu trường thử thách và biểu đồ Canvas.</p>
+        </div>
+        <div class="btn-group">
+          <button type="button" class="btn btn-secondary" id="lb-export-btn">Xuất CSV</button>
+          <a class="btn btn-primary" href="./teacher-grading.html">Chấm thêm bài</a>
+        </div>
+      </header>
+
+      <section class="tc-kpi-strip" aria-label="Tổng quan thành tích lớp">
+        <div class="tc-kpi-item">
+          <div class="tc-kpi-label">Học sinh xếp hạng</div>
+          <div class="tc-kpi-value" id="lb-total-students">0</div>
+          <div class="tc-kpi-meta">Theo bộ lọc hiện tại</div>
+        </div>
+        <div class="tc-kpi-item">
+          <div class="tc-kpi-label">Điểm trung bình</div>
+          <div class="tc-kpi-value" id="lb-avg-score">0</div>
+          <div class="tc-kpi-meta">Tính trên tổng tích lũy</div>
+        </div>
+        <div class="tc-kpi-item">
+          <div class="tc-kpi-label">Điểm cao nhất</div>
+          <div class="tc-kpi-value" id="lb-max-score">0</div>
+          <div class="tc-kpi-meta is-up" id="lb-leader-name">—</div>
+        </div>
+        <div class="tc-kpi-item">
+          <div class="tc-kpi-label">Bài đạt điểm</div>
+          <div class="tc-kpi-value" id="lb-total-completed">0</div>
+          <div class="tc-kpi-meta">Dự án &amp; thử thách</div>
+        </div>
+      </section>
+
+      <section class="tc-toolbar" aria-label="Lọc bảng xếp hạng">
+        <div class="tc-toolbar-group">
+          <label class="sr-only" for="lb-class-filter">Lọc lớp</label>
+          <select id="lb-class-filter" class="form-control">
+            <option value="">Tất cả lớp</option>
+          </select>
+          <label class="sr-only" for="lb-subject-filter">Lọc môn nổi bật</label>
+          <select id="lb-subject-filter" class="form-control">
+            <option value="">Mọi lĩnh vực S-T-E-M</option>
+          </select>
+          <div class="tc-filter-tabs" role="tablist" aria-label="Chế độ biểu đồ">
+            <button type="button" class="tc-filter-tab is-active" data-metric="totalScore" role="tab" aria-selected="true">Tổng điểm</button>
+            <button type="button" class="tc-filter-tab" data-metric="projectScore" role="tab" aria-selected="false">Điểm Dự án</button>
+            <button type="button" class="tc-filter-tab" data-metric="challengeScore" role="tab" aria-selected="false">Điểm Thử thách</button>
+          </div>
+        </div>
+        <div class="tc-toolbar-group">
+          <label class="sr-only" for="lb-search">Tìm học sinh</label>
+          <input type="search" id="lb-search" class="form-control tc-search-input" placeholder="Tìm tên học sinh..." autocomplete="off">
+        </div>
+      </section>
+
+      <div id="lb-state"></div>
+
+      <section class="lb-podium-grid" id="lb-podium" aria-label="Top 3 dẫn đầu"></section>
+
+      <section class="card lb-canvas-card" aria-labelledby="lb-chart-heading">
+        <div class="card-header flex-between">
+          <div>
+            <h2 class="mt-0 mb-0" id="lb-chart-heading">Biểu đồ Phân bố Điểm (Top 10)</h2>
+          </div>
+          <div class="lb-legend">
+            <span><i class="lb-legend-dot" style="background:var(--primary)"></i>Điểm Dự án</span>
+            <span><i class="lb-legend-dot" style="background:var(--stem-s)"></i>Điểm Thử thách</span>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="lb-canvas-wrap">
+            <canvas id="leaderboard-canvas" height="310" aria-label="Biểu đồ cột xếp hạng học sinh STEM"></canvas>
+            <div id="lb-canvas-tooltip" class="lb-canvas-tooltip hidden" role="status"></div>
+          </div>
+          <div class="lb-legend mt-2" id="lb-subject-legend"></div>
+        </div>
+      </section>
+
+      <section class="card" aria-label="Bảng xếp hạng chi tiết">
+        <div class="card-body">
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Hạng</th>
+                  <th>Học sinh</th>
+                  <th>Lớp</th>
+                  <th>Thế mạnh</th>
+                  <th>Dự án</th>
+                  <th>Thử thách</th>
+                  <th>Bài đạt</th>
+                  <th class="text-right">Tổng điểm</th>
+                </tr>
+              </thead>
+              <tbody id="lb-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+    <footer id="app-footer" class="app-footer"></footer>
+  </div>
+</body>
+</html>
