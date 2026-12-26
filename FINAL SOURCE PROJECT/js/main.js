@@ -726,8 +726,6 @@ export function initApp({ allowedRoles = ROLES, pageTitle = '', activeNav = '', 
 /* ---------- Hiệu ứng xuất hiện từ từ dùng chung (SV1 · SV2 · SV3) ---------- */
 const REVEAL_SELECTORS = [
   '.page-header',
-  '.st-hero > .st-hero-text',
-  '.st-hero > .st-hero-visual',
   '.hero > .hero-text',
   '.hero > .hero-figure',
   '.auth-layout > *',
@@ -750,7 +748,7 @@ const REVEAL_SELECTORS = [
   '.tc-notify-item'
 ].join(', ');
 
-const REVEAL_STEP_MS = 210;
+const REVEAL_STEP_MS = 100;
 const REVEAL_DURATION_MS = 580;
 
 function initStaggerReveal(root) {
