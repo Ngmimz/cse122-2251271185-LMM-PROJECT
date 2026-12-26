@@ -9,7 +9,16 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
   <link rel="icon" type="image/svg+xml" href="./assets/icons/favicon.svg">
-  <script>document.documentElement.setAttribute('data-theme', localStorage.getItem('stemquest_theme') === 'dark' ? 'dark' : 'light'); document.documentElement.setAttribute('data-font-size', localStorage.getItem('stemquest_font_size') || 'medium');</script>
+  <script>
+    (function (root) {
+      var saved = localStorage.getItem('stemquest_theme');
+      // Khách mở trang lần đầu: bắt đầu bằng ban ngày để js/modules/hero-sunset.js diễn cảnh mặt trời lặn
+      var sunset = !saved && !sessionStorage.getItem('stemquest_sunset') && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (sunset) root.setAttribute('data-sunset', '');
+      root.setAttribute('data-theme', saved === 'light' || sunset ? 'light' : 'dark');
+      root.setAttribute('data-font-size', localStorage.getItem('stemquest_font_size') || 'medium');
+    })(document.documentElement);
+  </script>
   <link rel="stylesheet" href="./css/style.css">
   <link rel="stylesheet" href="./css/pages/student.css">
   <link rel="stylesheet" href="./css/responsive.css">
@@ -48,8 +57,45 @@
         </div>
       </div>
       <div class="st-hero-visual">
-        <canvas id="hero-matrix-canvas" width="640" height="420" role="img" aria-label="Chữ STEM ghép từ ma trận điểm ảnh halftone"></canvas>
-        <button class="btn st-warp-btn" type="button" id="hero-warp-btn" aria-pressed="false">Giữ để tăng tốc · x1.0</button>
+        <canvas id="hero-matrix-canvas" width="640" height="420" role="img" aria-label="Bảng đèn chữ STEM bật sáng khi mặt trời lặn"></canvas>
+      </div>
+    </section>
+
+    <!-- Ba màn hình chính, chụp từ web thật. Mỗi hình có bản sáng và bản tối, CSS chọn theo giao diện. -->
+    <section class="st-section" aria-labelledby="preview-title">
+      <h2 id="preview-title">Bên trong StemQuest</h2>
+      <div class="st-shots">
+        <figure class="st-shot st-shot-main">
+          <div class="st-shot-frame">
+            <img class="st-shot-dark" src="./assets/images/preview-arena-dark.webp" width="1622" height="1268" alt="Bước Thực hiện của Đấu trường: bảng số đo chiều cao và hai chiếc bóng, bên dưới là câu trả lời">
+            <img class="st-shot-light" src="./assets/images/preview-arena-light.webp" width="1622" height="1268" loading="lazy" alt="Bước Thực hiện của Đấu trường: bảng số đo chiều cao và hai chiếc bóng, bên dưới là câu trả lời">
+          </div>
+          <figcaption>
+            <h3>Đấu trường thử thách</h3>
+            <p>Đi đủ bốn bước khoa học, ghi số đo vào bảng rồi nộp trước khi hết giờ.</p>
+            <a href="./pages/visitor-challenge-preview.html">Chơi thử, không cần tài khoản</a>
+          </figcaption>
+        </figure>
+        <figure class="st-shot">
+          <div class="st-shot-frame">
+            <img class="st-shot-dark" src="./assets/images/preview-dashboard-dark.webp" width="1622" height="780" alt="Bảng điều khiển Học sinh: vòng tiến độ 50% và thẻ ôn tập STEM">
+            <img class="st-shot-light" src="./assets/images/preview-dashboard-light.webp" width="1622" height="780" loading="lazy" alt="Bảng điều khiển Học sinh: vòng tiến độ 50% và thẻ ôn tập STEM">
+          </div>
+          <figcaption>
+            <h3>Bảng điều khiển Học sinh</h3>
+            <p>Xem nhanh tiến độ nhiệm vụ, thẻ ôn tập và huy hiệu.</p>
+          </figcaption>
+        </figure>
+        <figure class="st-shot">
+          <div class="st-shot-frame">
+            <img class="st-shot-dark" src="./assets/images/preview-leaderboard-dark.webp" width="1622" height="780" alt="Bảng xếp hạng: ba học sinh dẫn đầu và biểu đồ điểm">
+            <img class="st-shot-light" src="./assets/images/preview-leaderboard-light.webp" width="1622" height="780" loading="lazy" alt="Bảng xếp hạng: ba học sinh dẫn đầu và biểu đồ điểm">
+          </div>
+          <figcaption>
+            <h3>Bảng xếp hạng lớp</h3>
+            <p>Cộng điểm dự án và thử thách, lọc được theo lớp và theo môn.</p>
+          </figcaption>
+        </figure>
       </div>
     </section>
 

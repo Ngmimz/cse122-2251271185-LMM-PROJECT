@@ -24,7 +24,7 @@ Không dùng Bootstrap, Tailwind, jQuery, Chart.js hay bất kỳ thư viện UI
 
 | | Tệp JS phụ trách | Thực thể `db.json` |
 |---|---|---|
-| **SV1** | `js/main.js`, `modules/auth.js`, `modules/student-dashboard.js`, `modules/student-arena.js`, `modules/student-project.js`, `modules/student-submission.js` | projects (R), tasks (C/R/U), challenges (R), submissions (C/R/U), scores (R) |
+| **SV1** | `js/main.js`, `modules/auth.js`, `modules/hero-sunset.js`, `modules/student-dashboard.js`, `modules/student-arena.js`, `modules/student-project.js`, `modules/student-submission.js` | projects (R), tasks (C/R/U), challenges (R), submissions (C/R/U), scores (R) |
 | **SV2** | `js/leaderboard.js`, `modules/teacher-dashboard.js`, `modules/teacher-projects.js`, `modules/teacher-challenges.js`, `modules/teacher-grading.js`, `modules/teacher-leaderboard.js`, `modules/register-reset.js`, `modules/notifications.js` | projects, tasks, challenges (C/R/U/D mềm), submissions (R/U), scores (C/R/U) |
 | **SV3** | `js/api.js`, `js/api-probe.js`, `modules/admin-dashboard.js`, `modules/admin-users.js`, `modules/admin-config.js`, `modules/visitor.js`, `modules/profile-settings.js`, `modules/challenge-trial.js`, tiện ích `modules/activity.js`, `modules/subjects.js`, `modules/form-focus.js` | users (C/R/U/D mềm), subjects (C/R/U/vô hiệu hóa), badges (C/R/U/D mềm), feedbacks (C/R/U), programConfig (R/U), thống kê toàn bộ |
 
@@ -97,6 +97,8 @@ Sau đó bấm **Nạp lại dữ liệu mẫu** (thanh DEMO hoặc trang Cài �
 ## 5. Hợp đồng kỹ thuật chính
 
 - Mọi trang gọi `initApp({ allowedRoles, pageTitle, activeNav })` từ `js/main.js`; khung `header/sidebar/footer` được dựng động.
+- Giao diện tối là mặc định khi người xem chưa chọn. Quy tắc nằm ở `getTheme()` trong `js/main.js` và dòng script trong `<head>` của 24 trang, muốn đổi thì phải đổi cả hai chỗ.
+- Ảnh ở khối "Bên trong StemQuest" của trang chủ (`assets/images/preview-*.webp`) chụp từ web thật, mỗi màn hình một bản sáng và một bản tối. Đổi giao diện ba màn hình đó thì chụp lại.
 - Mọi đường dẫn đi qua `BASE_PATH` (`'.'` ở root, `'..'` trong `pages/`) – chạy đúng trên Live Server và GitHub Pages.
 - Mọi chuỗi người dùng nhập khi đưa vào DOM phải qua `escapeHTML()`.
 - `js/api.js`: `getAll` / `getById` (GET), `create` (POST), `update` (PATCH), `replace` (PUT), `softDelete` (PATCH `status`), `remove` (DELETE).
