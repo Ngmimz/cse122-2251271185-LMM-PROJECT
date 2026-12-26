@@ -157,6 +157,13 @@
   .st-hero-visual {
     max-width: 640px;
   }
+  .st-shots {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .st-shot-main {
+    grid-row: auto;
+    grid-column: 1 / -1;
+  }
   .auth-layout {
     grid-template-columns: minmax(0, 520px);
     gap: 1.5rem;
@@ -190,6 +197,9 @@
   }
   .st-hero-visual {
     border-radius: 18px;
+  }
+  .st-shots {
+    grid-template-columns: minmax(0, 1fr);
   }
   .st-nav-list .icon-btn {
     width: 40px;
