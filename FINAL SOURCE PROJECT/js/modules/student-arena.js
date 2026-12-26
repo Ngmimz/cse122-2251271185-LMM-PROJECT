@@ -4,7 +4,8 @@
    - Chọn thử thách đang mở, hiển thị phân môn S/T/E/M & điểm thưởng
    - Đồng hồ đếm ngược setInterval (JetBrains Mono), tự khóa khi 00:00
    - Stepper 4 bước khoa học (Quan sát → Giả thuyết → Thực hiện → Kết luận)
-   - Validation từng bước (>= 10 ký tự), gợi ý ẩn/hiện, nộp bài vào submissions
+   - Validation từng bước (>= 10 ký tự, >= 3 từ), gợi ý ẩn/hiện, nộp bài vào submissions
+   - Bước Thực hiện có bảng số đo (experiment-log.js), nộp kèm bài cho giáo viên chấm
    - Khung Trắc nghiệm nhanh kèm giải thích liên môn (#quick-quiz-box)
    ===================================================================== */
 import { getAll, create } from '../api.js';
@@ -16,6 +17,14 @@ import {
   showToast,
   confirmDialog
 } from '../main.js';
+import {
+  MEASURE_STEP,
+  isSentence,
+  newMeasureRows,
+  toMeasurements,
+  mountMeasureTable,
+  measureTableHTML
+} from './experiment-log.js';
 
 const session = initApp({
   allowedRoles: ['student'],
@@ -135,6 +144,8 @@ const arenaState = {
   timerId: null,
   currentStepIdx: 0,
   answers: ['', '', '', ''],
+  measureRows: [],
+  measureTable: null, // bảng đang mở ở bước Thực hiện, bước khác thì null
 
   quizPool: [...QUICK_QUIZ_BANK],
   quizIndex: 0,
@@ -161,6 +172,7 @@ const els = {
   fieldset: document.getElementById('challenge-fieldset'),
   stepLegend: document.getElementById('step-legend'),
   stepPrompt: document.getElementById('step-prompt'),
+  stepMeasure: document.getElementById('step-measure'),
   stepAnswer: document.getElementById('step-answer'),
   toggleHintBtn: document.getElementById('toggle-hint-btn'),
   stepHint: document.getElementById('step-hint'),
@@ -218,6 +230,19 @@ function hideHint() {
   els.stepHint.hidden = true;
   els.toggleHintBtn.setAttribute('aria-expanded', 'false');
   els.toggleHintBtn.textContent = 'Hiện gợi ý';
+}
+
+/* Bảng số đo: điền ở bước Thực hiện, xem lại ở bước Kết luận để dựa vào đó mà viết */
+function syncStepMeasure() {
+  arenaState.measureTable = null;
+  if (!els.stepMeasure) return;
+  if (arenaState.currentStepIdx === MEASURE_STEP) {
+    arenaState.measureTable = mountMeasureTable(els.stepMeasure, arenaState.measureRows);
+    return;
+  }
+  els.stepMeasure.innerHTML = arenaState.currentStepIdx > MEASURE_STEP
+    ? `<span class="form-label">Số đo bạn đã ghi</span>${measureTableHTML(toMeasurements(arenaState.measureRows))}`
+    : '';
 }
 
 function syncStepUI() {
@@ -278,6 +303,7 @@ function syncStepUI() {
     els.stepHint.textContent = currentStage.hint || 'Hãy liên hệ kiến thức liên môn S-T-E-M để lập luận.';
   }
   hideHint();
+  syncStepMeasure();
 
   if (els.stepAnswer) {
     els.stepAnswer.value = arenaState.answers[idx] || '';
@@ -303,6 +329,7 @@ function selectChallengeById(challengeId) {
   arenaState.isFinished = false;
   arenaState.currentStepIdx = 0;
   arenaState.answers = ['', '', '', ''];
+  arenaState.measureRows = newMeasureRows(challengeId);
 
   if (els.resultBox) els.resultBox.hidden = true;
   if (els.fieldset) els.fieldset.disabled = true;
@@ -401,6 +428,7 @@ function startChallenge() {
   arenaState.isFinished = false;
   arenaState.currentStepIdx = 0;
   arenaState.answers = ['', '', '', ''];
+  arenaState.measureRows = newMeasureRows(arenaState.selectedChallenge.id);
   arenaState.remainingSec = Number(arenaState.selectedChallenge.timeLimit) || arenaState.defaultTime;
 
   if (els.resultBox) els.resultBox.hidden = true;
@@ -439,6 +467,7 @@ function runCountdown() {
 
 function validateCurrentStepAnswer() {
   if (!els.stepAnswer) return false;
+  if (arenaState.measureTable && !arenaState.measureTable.validate()) return false;
   const val = els.stepAnswer.value.trim();
   if (!val) {
     setFieldError(els.stepAnswer, 'Vui lòng nhập câu trả lời cho bước hiện tại.');
@@ -453,9 +482,22 @@ function validateCurrentStepAnswer() {
     els.stepAnswer.focus();
     return false;
   }
+  if (!isSentence(val)) {
+    setFieldError(els.stepAnswer, 'Hãy viết thành câu, ít nhất 3 từ khác nhau.');
+    els.stepAnswer.focus();
+    return false;
+  }
   setFieldError(els.stepAnswer, '');
   arenaState.answers[arenaState.currentStepIdx] = val;
   return true;
+}
+
+function goToNextStep() {
+  if (!arenaState.isRunning || !validateCurrentStepAnswer()) return;
+  arenaState.currentStepIdx += 1;
+  syncStepUI();
+  if (arenaState.measureTable) arenaState.measureTable.focus();
+  else if (els.stepAnswer) els.stepAnswer.focus();
 }
 
 /* ---------- Trắc nghiệm nhanh (#quick-quiz-box) ---------- */
@@ -564,15 +606,7 @@ function bindArenaEvents() {
   }
 
   if (els.nextStepBtn) {
-    els.nextStepBtn.addEventListener('click', () => {
-      if (!arenaState.isRunning) return;
-      if (!validateCurrentStepAnswer()) return;
-      if (arenaState.currentStepIdx < 3) {
-        arenaState.currentStepIdx += 1;
-        syncStepUI();
-        if (els.stepAnswer) els.stepAnswer.focus();
-      }
-    });
+    els.nextStepBtn.addEventListener('click', goToNextStep);
   }
 
   if (els.retryBtn) {
@@ -583,6 +617,11 @@ function bindArenaEvents() {
     els.form.addEventListener('submit', async (event) => {
       event.preventDefault();
       if (!arenaState.isRunning || !arenaState.selectedChallenge) return;
+      // Bấm Enter trong ô số đo cũng gửi form: chưa tới bước cuối thì chỉ sang bước tiếp theo
+      if (arenaState.currentStepIdx < 3) {
+        goToNextStep();
+        return;
+      }
       if (!validateCurrentStepAnswer()) return;
 
       stopCountdown();
@@ -607,6 +646,7 @@ function bindArenaEvents() {
           targetId: ch.id,
           type: 'challenge',
           content: structuredReport,
+          measurements: toMeasurements(arenaState.measureRows),
           fileUrl: '',
           status: 'pending',
           submittedAt: new Date().toISOString()
