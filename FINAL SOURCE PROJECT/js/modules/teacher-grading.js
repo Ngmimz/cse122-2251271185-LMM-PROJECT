@@ -9,6 +9,7 @@ import {
   openModal, setFieldError, debounce, pageUrl
 } from '../main.js';
 import { applySubjectColors } from './subjects.js';
+import { measureTableHTML } from './experiment-log.js';
 import { aggregateLeaderboard, getStudentRank } from '../leaderboard.js';
 
 const session = initApp({
@@ -117,6 +118,12 @@ if (session) {
           <div class="tc-file-preview">
             <div class="text-small"><strong>Nội dung bài làm:</strong></div>
             <p class="tc-muted-copy mb-0 mt-1">${escapeHTML(sub.content || 'Học sinh chỉ đính kèm tệp liên kết.')}</p>
+            ${
+              sub.type === 'challenge'
+                ? `<div class="text-small mt-1"><strong>Số đo của học sinh:</strong></div>
+                   ${measureTableHTML(sub.measurements) || '<p class="tc-muted-copy mb-0 mt-1">Bài này không ghi số đo nào.</p>'}`
+                : ''
+            }
             ${
               safeUrl
                 ? `<div class="mt-1"><a href="${escapeHTML(safeUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm">Mở liên kết sản phẩm</a> <span class="text-small mono text-muted">${escapeHTML(safeUrl)}</span></div>`

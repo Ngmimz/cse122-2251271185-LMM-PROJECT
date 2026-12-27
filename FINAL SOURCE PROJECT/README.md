@@ -26,7 +26,7 @@ Không dùng Bootstrap, Tailwind, jQuery, Chart.js hay bất kỳ thư viện UI
 |---|---|---|
 | **SV1** | `js/main.js`, `modules/auth.js`, `modules/student-dashboard.js`, `modules/student-arena.js`, `modules/student-project.js`, `modules/student-submission.js` | projects (R), tasks (C/R/U), challenges (R), submissions (C/R/U), scores (R) |
 | **SV2** | `js/leaderboard.js`, `modules/teacher-dashboard.js`, `modules/teacher-projects.js`, `modules/teacher-challenges.js`, `modules/teacher-grading.js`, `modules/teacher-leaderboard.js`, `modules/register-reset.js`, `modules/notifications.js` | projects, tasks, challenges (C/R/U/D mềm), submissions (R/U), scores (C/R/U) |
-| **SV3** | `js/api.js`, `js/api-probe.js`, `modules/admin-dashboard.js`, `modules/admin-users.js`, `modules/admin-config.js`, `modules/visitor.js`, `modules/profile-settings.js`, `modules/challenge-trial.js`, tiện ích `modules/activity.js`, `modules/subjects.js`, `modules/form-focus.js` | users (C/R/U/D mềm), subjects (C/R/U/vô hiệu hóa), badges (C/R/U/D mềm), feedbacks (C/R/U), programConfig (R/U), thống kê toàn bộ |
+| **SV3** | `js/api.js`, `js/api-probe.js`, `modules/admin-dashboard.js`, `modules/admin-users.js`, `modules/admin-config.js`, `modules/visitor.js`, `modules/profile-settings.js`, `modules/challenge-trial.js`, `modules/experiment-log.js` (bảng số đo, cả nhóm dùng), tiện ích `modules/activity.js`, `modules/subjects.js`, `modules/form-focus.js` | users (C/R/U/D mềm), subjects (C/R/U/vô hiệu hóa), badges (C/R/U/D mềm), feedbacks (C/R/U), programConfig (R/U), thống kê toàn bộ |
 
 Tệp dùng chung (`css/style.css`, `css/responsive.css`, `db.json`, `js/seed-data.js`) chỉ sửa khi cả nhóm đã thống nhất, mỗi người tự giữ tệp `css/pages/*.css` và `js/modules/*.js` của mình để tránh xung đột Git.
 
@@ -100,6 +100,7 @@ Sau đó bấm **Nạp lại dữ liệu mẫu** (thanh DEMO hoặc trang Cài �
 - Mọi đường dẫn đi qua `BASE_PATH` (`'.'` ở root, `'..'` trong `pages/`) – chạy đúng trên Live Server và GitHub Pages.
 - Mọi chuỗi người dùng nhập khi đưa vào DOM phải qua `escapeHTML()`.
 - `js/api.js`: `getAll` / `getById` (GET), `create` (POST), `update` (PATCH), `replace` (PUT), `softDelete` (PATCH `status`), `remove` (DELETE).
+- Bước **Thực hiện** của thử thách có bảng số đo (`modules/experiment-log.js`), dùng chung cho Đấu trường và phần chơi thử của Khách. Bài nộp lưu ở trường tùy chọn `measurements: [{ label, value, unit }]`, trang Chấm bài hiện lại cho giáo viên; bài cũ không có trường này vẫn chấm bình thường.
 - Khách chơi thử thử thách ngay trong trang xem trước (`modules/challenge-trial.js`): có đồng hồ và gợi ý, không gọi API, không lưu bài, không tính điểm. Admin tắt **Cho phép Khách xem trước** thì Khách cũng không chơi thử được.
 - Không xóa cứng dữ liệu nghiệp vụ: dùng `softDelete(resource, id, 'archived' | 'disabled')`. `remove()` chỉ chấp nhận `tasks` và `notifications`.
 - 9 trạng thái dữ liệu khai báo ở `DATA_STATES` trong `js/api.js`: 4 trạng thái của lời gọi API (`loading`, `empty`, `success`, `error`) và 5 trạng thái của bản ghi (`pending`, `completed`, `rejected`, `disabled`, `archived`). `loadWithState(loader, onState)` báo từng trạng thái cho giao diện; `toDataState(record)` quy `status` trong `db.json` về 9 trạng thái này.

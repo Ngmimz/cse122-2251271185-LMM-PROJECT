@@ -5,6 +5,7 @@
    không ghi localStorage, không tạo bài nộp và không tính điểm.
    ===================================================================== */
 import { escapeHTML, setFieldError, confirmDialog, pageUrl } from '../main.js';
+import { MEASURE_STEP, isSentence, newMeasureRows, toMeasurements, mountMeasureTable, measureTableHTML } from './experiment-log.js';
 
 const MIN_ANSWER = 10; // cùng mức tối thiểu với Đấu trường thử thách của Học sinh
 const LOW_TIME = 30; // còn chừng này giây thì đồng hồ chuyển màu cảnh báo
@@ -24,13 +25,19 @@ export function clock(totalSeconds) {
 export function startTrial(panel, { challenge, seconds, headHTML, loggedIn, onExit }) {
   const stages = challenge.stages;
   let answers = [];
+  let measureRows = [];
   let step = 0;
   let deadline = 0;
   let timer = null;
   let running = false;
 
   const secondsLeft = () => Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
-  const isAnswered = (index) => (answers[index] || '').trim().length >= MIN_ANSWER;
+  const answerError = (text) => {
+    const { length } = text.trim();
+    if (length < MIN_ANSWER) return `Câu trả lời cần ít nhất ${MIN_ANSWER} ký tự (hiện có ${length}).`;
+    return isSentence(text) ? '' : 'Hãy viết thành câu, ít nhất 3 từ khác nhau.';
+  };
+  const isAnswered = (index) => !answerError(answers[index] || '');
 
   function stopClock() {
     clearInterval(timer);
@@ -54,6 +61,7 @@ export function startTrial(panel, { challenge, seconds, headHTML, loggedIn, onEx
   function begin() {
     stopClock();
     answers = stages.map(() => '');
+    measureRows = newMeasureRows(challenge.id);
     step = 0;
     deadline = Date.now() + seconds * 1000;
     running = true;
@@ -77,6 +85,7 @@ export function startTrial(panel, { challenge, seconds, headHTML, loggedIn, onEx
       <form class="vs-trial-form" novalidate>
         <h3>${escapeHTML(stage.name || `Bước ${step + 1}`)}</h3>
         <p>${escapeHTML(stage.prompt)}</p>
+        <div data-measure>${step > MEASURE_STEP ? `<span class="form-label">Số đo bạn đã ghi</span>${measureTableHTML(toMeasurements(measureRows))}` : ''}</div>
         <div class="form-group">
           <label for="trial-answer">Câu trả lời của bạn</label>
           <textarea id="trial-answer" class="form-control" rows="4" maxlength="1000" aria-describedby="trial-answer-error" placeholder="Viết ít nhất ${MIN_ANSWER} ký tự"></textarea>
@@ -92,6 +101,7 @@ export function startTrial(panel, { challenge, seconds, headHTML, loggedIn, onEx
       </form>
       <button type="button" class="btn btn-ghost btn-sm btn-block" data-exit>Dừng chơi thử</button>`;
 
+    const measureTable = step === MEASURE_STEP ? mountMeasureTable(panel.querySelector('[data-measure]'), measureRows) : null;
     const answer = panel.querySelector('#trial-answer');
     answer.value = answers[step];
     answer.addEventListener('input', () => {
@@ -101,8 +111,10 @@ export function startTrial(panel, { challenge, seconds, headHTML, loggedIn, onEx
     panel.querySelector('form').addEventListener('submit', (event) => {
       event.preventDefault();
       if (!running) return;
-      if (!isAnswered(step)) {
-        setFieldError(answer, `Câu trả lời cần ít nhất ${MIN_ANSWER} ký tự (hiện có ${answer.value.trim().length}).`);
+      if (measureTable && !measureTable.validate()) return;
+      const problem = answerError(answer.value);
+      if (problem) {
+        setFieldError(answer, problem);
         answer.focus();
         return;
       }
@@ -119,7 +131,7 @@ export function startTrial(panel, { challenge, seconds, headHTML, loggedIn, onEx
     });
     panel.querySelector('[data-exit]').addEventListener('click', async () => { if (await canLeave()) exit(); });
     tick();
-    if (running) answer.focus({ preventScroll: true });
+    if (running) (measureTable || answer).focus({ preventScroll: true });
   }
 
   function goTo(next) {
@@ -141,6 +153,7 @@ export function startTrial(panel, { challenge, seconds, headHTML, loggedIn, onEx
         <li>
           <strong>${escapeHTML(stage.name || `Bước ${index + 1}`)}</strong>
           <span class="vs-trial-answer">${escapeHTML(answers[index].trim() || 'Chưa trả lời')}</span>
+          ${index === MEASURE_STEP ? measureTableHTML(toMeasurements(measureRows)) : ''}
           ${stage.hint ? `<span class="text-small">Gợi ý để đối chiếu: ${escapeHTML(stage.hint)}</span>` : ''}
         </li>`).join('')}
       </ol>
