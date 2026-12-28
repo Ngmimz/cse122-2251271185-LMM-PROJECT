@@ -135,8 +135,9 @@ export function logout() {
 }
 
 /* ---------- Giao diện sáng / tối & cỡ chữ ---------- */
+/** Chưa chọn bao giờ thì dùng giao diện tối. Dòng script trong <head> của 24 trang cũng theo đúng quy tắc này. */
 export function getTheme() {
-  return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light';
+  return localStorage.getItem(THEME_KEY) === 'light' ? 'light' : 'dark';
 }
 
 export function setTheme(theme) {
@@ -587,8 +588,10 @@ function renderDemoBar() {
 
 /* ---------- Khởi tạo trang ---------- */
 function applyPreferences() {
-  document.documentElement.setAttribute('data-theme', getTheme());
-  document.documentElement.setAttribute('data-font-size', getFontSize());
+  const root = document.documentElement;
+  // Trang chủ đang chờ diễn cảnh hoàng hôn: auth.js sẽ tự chuyển từ sáng sang tối
+  if (!root.hasAttribute('data-sunset')) root.setAttribute('data-theme', getTheme());
+  root.setAttribute('data-font-size', getFontSize());
 }
 
 function bindShellEvents(shell) {
